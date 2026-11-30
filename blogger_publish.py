@@ -10,7 +10,14 @@ def main():
     missing=[n for n in names if not os.environ.get(n)]
     if missing: raise SystemExit("Missing secrets: "+", ".join(missing))
     r=requests.post("https://oauth2.googleapis.com/token",data={"client_id":os.environ[names[1]],"client_secret":os.environ[names[2]],"refresh_token":os.environ[names[3]],"grant_type":"refresh_token"},timeout=30)
-    if not r.ok: raise SystemExit("OAuth token exchange failed: HTTP "+str(r.status_code))
+    if not r.ok:
+        try:
+            code=r.json().get("error","unknown")
+        except ValueError:
+            code="non_json_response"
+        allowed={"invalid_grant","invalid_client","unauthorized_client","invalid_request","unsupported_grant_type","invalid_scope","deleted_client","access_denied"}
+        print("OAuth error: "+(code if isinstance(code,str) and code in allowed else "unknown"))
+        raise SystemExit("OAuth token exchange failed: HTTP "+str(r.status_code))
     s=requests.Session()
     s.headers["Authorization"]="Bearer "+r.json()["access_token"]
     base="https://www.googleapis.com/blogger/v3/blogs/"+os.environ[names[0]]
