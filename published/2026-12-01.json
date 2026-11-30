@@ -140,6 +140,10 @@
     }
   },
   "virgo-blog": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "4808643339287443984",
+      "url": "https://kendarayasl.blogspot.com/2026/11/2026-12-01_01715878978.html"
+    }
   }
 }
