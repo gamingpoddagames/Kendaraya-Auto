@@ -86,7 +86,7 @@ for key,value in state.items():
     if value.get("status")=="pending": print("Skipping unresolved publication to avoid duplicate:",key)
 errors=[]
 for i,slug,sign,short,full in items(DAY):
-    caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය"
+    caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය @highlight"
     folder=Path("output")/DAY/slug
     try:
         if os.getenv("REFRESH_EXISTING")=="true":
@@ -95,11 +95,11 @@ for i,slug,sign,short,full in items(DAY):
                 result=old.get("result",{})
                 if old.get("status")!="submitted": continue
                 if kind=="blog" and result.get("id"):
-                    once(slug+"-expanded-v1-blog",lambda:blogger(slug,sign,full,result["id"]))
+                    once(slug+"-expanded-v2-blog",lambda:blogger(slug,sign,full,result["id"]))
                 elif kind=="post" and result.get("id"):
-                    once(slug+"-expanded-v1-post",lambda:graph("POST",result["id"],data={"caption":caption}))
+                    once(slug+"-expanded-v2-post",lambda:graph("POST",result["id"],data={"caption":caption}))
                 elif kind=="reel" and result.get("post_id"):
-                    once(slug+"-expanded-v1-reel",lambda:graph("POST",result["post_id"],data={"description":caption}))
+                    once(slug+"-expanded-v2-reel",lambda:graph("POST",result["post_id"],data={"description":caption}))
         if not all(slug+"-"+x in state for x in ("post","reel","story")):
             render(i,short,DAY,folder,full=full)
         for kind,fn in [
@@ -114,7 +114,7 @@ for i,slug,sign,short,full in items(DAY):
         if isinstance(e,subprocess.CalledProcessError): raise
 try:
     title,body=lesson(DAY)
-    caption=title+"\n\n"+body+"\n#කේන්දරය #ජ්‍යොතිෂදැනුම"
+    caption=title+"\n\n"+body+"\n#කේන්දරය #ජ්‍යොතිෂදැනුම @highlight"
     once("education-blog",lambda:blogger("education",title,body))
     once("education-post",lambda:graph("POST",page+"/feed",data={"message":caption}))
 except Exception as e:
