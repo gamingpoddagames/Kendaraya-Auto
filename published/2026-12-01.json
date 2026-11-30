@@ -647,6 +647,10 @@
     }
   },
   "aries-new-format-v1-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "1145008305096544"
+    }
   }
 }
