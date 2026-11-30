@@ -51,5 +51,10 @@ def items(day):
         hour=next(j for j in range(7) if (rulers[weekday]+j)%7==sign_rulers[i])
         time=f"{6+hour:02d}:00 – {7+hour:02d}:00"
         rows=[(k,(", ".join(f"{n:02d}" for n in picks)+" (විනෝදාත්මක තේරීම්; දිනුම් අනාවැකියක් නොවේ)") if k=="ලොතරැයි වාසනා අංක" else (time+" (සංකේතාත්මක වේලාව; සැබෑ නැකතක් නොවේ)") if k=="වාසිදායක වෙලාව" else v) for k,v in rows]
-        full="\n".join(k+": "+v for k,v in rows)
+        # Keep the individual fields compact, with a single clear note.
+        numbers=", ".join(f"{n:02d}" for n in picks)
+        rows=[(k,numbers if k=="ලොතරැයි වාසනා අංක" else time if k=="වාසිදායක වෙලාව" else v) for k,v in rows]
+        note="වාසනා අංක සහ වේලාව සංකේතාත්මකයි; ලොතරැයි දිනුම් අනාවැකි නොවේ."
+        short="\n".join(["අද: "+outlook,"ආදරය: "+HOUSE_TOPICS[h("ශුක්‍ර")],"රැකියාව: "+HOUSE_TOPICS[h("රවි")],"මුදල්: "+HOUSE_TOPICS[h("ගුරු")],"සුබ අංක: "+str(NUMBERS[i])+" | වර්ණය: "+COLORS[i],"ලොතරැයි වාසනා අංක: "+numbers,"වාසිදායක වෙලාව: "+time,note])
+        full="\n".join(k+": "+v for k,v in rows)+"\n"+note
         yield i,SLUGS[i],sign,short,full
