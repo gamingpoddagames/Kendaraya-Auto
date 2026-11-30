@@ -19,11 +19,14 @@ LOVE=["ආදරය ප්‍රකාශ කිරීමට අවංක වච
 WORK=["වැදගත් වැඩ මුලින් කරන්න.","අලුත් වගකීමක් භාරගැනීමට පෙර එහි විස්තර දැනගන්න.","අසම්පූර්ණ වැඩක් නිම කිරීමට උත්සාහ කරන්න.","වැඩ අතර කෙටි විවේකයක් ගන්න.","ඔබේ දැනුම වැඩි කරගැනීමට කුඩා ඉලක්කයක් තබන්න.","සගයන්ගේ අදහස් විවෘත සිතින් විමසන්න."]
 MONEY=["අත්‍යවශ්‍ය වියදම් හා අනවශ්‍ය වියදම් වෙන් කර බලන්න.","මිලදී ගැනීමකට පෙර මිල සහ ගුණාත්මකභාවය සසඳන්න.","ආදායම් හා වියදම් සටහන් කරගන්න.","ණය ගැන තීරණයකදී කොන්දේසි හොඳින් කියවන්න.","හැකි නම් කුඩා මුදලක් ඉතිරි කරන්න.","ඉක්මන් ලාභ පොරොන්දුවලට වඩා සැබෑ තොරතුරු විමසන්න."]
 def items(day):
+    from astrology import positions, interpretation
+    p=positions(day)
     for i,sign in enumerate(SIGNS):
         seed=int(hashlib.sha256((day+sign).encode()).hexdigest(),16)
         love=LOVE[seed%len(LOVE)]
         work=WORK[(seed//7)%len(WORK)]
         money=MONEY[(seed//47)%len(MONEY)]
-        short=THEMES[i]+" "+love
-        full=short+"\nරැකියාව හා අධ්‍යාපනය: "+work+"\nමුදල්: "+money+"\nමෙය ලග්න තේමාවෙන් සකස් කළ දෛනික ජීවන සිතුවිල්ලකි. ග්‍රහ ගණනයක් මත සකස් කළ නිශ්චිත පලාපලක් නොවේ."
+        transit,slow,details=interpretation(i,p)
+        short=transit
+        full=short+"\n"+slow+"\nආදරය: "+love+"\nරැකියාව හා අධ්‍යාපනය: "+work+"\nමුදල්: "+money+"\nසාමාන්‍ය ජීවන උපදෙස්: "+THEMES[i]+"\n"+details
         yield i,SLUGS[i],sign,short,full
