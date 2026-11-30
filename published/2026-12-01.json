@@ -374,5 +374,8 @@
   },
   "taurus-expanded-v1-post": {
     "status": "pending"
+  },
+  "gemini-expanded-v1-blog": {
+    "status": "pending"
   }
 }
