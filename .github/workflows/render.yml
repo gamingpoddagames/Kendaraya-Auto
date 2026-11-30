@@ -1,0 +1,45 @@
+name: Render Kendaraya media
+on:
+  workflow_dispatch:
+    inputs:
+      invite:
+        description: Render invitation instead of daily forecasts
+        type: boolean
+        default: true
+      sign:
+        description: Optional English sign slug; blank renders all signs
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0
+          python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3'
+      - name: Render
+        env:
+          INVITE: ${{ inputs.invite }}
+          SIGN: ${{ inputs.sign }}
+        run: |
+          DAY=$(TZ=Asia/Colombo date +%F)
+          if [ "$INVITE" = "true" ]; then
+            python render_media.py --date "$DAY" --invite
+          elif [ -n "$SIGN" ]; then
+            python render_media.py --date "$DAY" --sign "$SIGN"
+          else
+            python render_media.py --date "$DAY"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kendaraya-media
+          path: output/
+          if-no-files-found: warn
