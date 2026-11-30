@@ -1,0 +1,35 @@
+name: Blogger connection and invitation
+on:
+  workflow_dispatch:
+    inputs:
+      publish_invitation:
+        description: Publish the invitation once after verifying blog access
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: kendaraya-blogger
+  cancel-in-progress: false
+jobs:
+  blogger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests
+      - name: Check Blogger credentials
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          PUBLISH_INVITATION: ${{ inputs.publish_invitation }}
+        run: |
+          if [ "$PUBLISH_INVITATION" = "true" ]; then
+            python blogger_publish.py --publish-invite
+          else
+            python blogger_publish.py
+          fi
