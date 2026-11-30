@@ -565,5 +565,8 @@
     "result": {
       "success": true
     }
+  },
+  "scorpio-expanded-v3-blog": {
+    "status": "pending"
   }
 }
