@@ -91,23 +91,38 @@ def main():
     daily={i:(sign,full) for i,_,sign,_,full in items(now.date().isoformat())}
     cutoff=int((now-timedelta(days=7)).timestamp())
     count=0
+    stats={"posts":0,"comments":0,"page_comments":0,"missing_author":0,"unmatched":0,"already_replied":0}
     for post in pages(page+"/posts",{"fields":"id,message","since":cutoff,"limit":50},5):
         if count>=20:break
+        stats["posts"]+=1
         for comment in pages(post["id"]+"/comments",{"fields":"id,message,from,created_time","filter":"toplevel","limit":50},5):
             if count>=20:break
+            stats["comments"]+=1
             author=comment.get("from",{}).get("id")
-            if not author or author==page:continue
+            if author==page:
+                stats["page_comments"]+=1
+                continue
+            if not author: stats["missing_author"]+=1
+            # Meta can omit user identity; never require a user ID to answer a public question.
+            original=comment.get("message","")
+            if original.startswith("කේන්දරය පිළිතුර:"):continue
             msg=answer(comment.get("message",""),post.get("message",""),daily)
-            if not msg:continue
+            if not msg:
+                stats["unmatched"]+=1
+                continue
+            if not author and not (signs(normalize(original)) or any(matched(normalize(original),k) for words,_ in TOPICS for k in words) or any(matched(normalize(original),k) for words,_ in LESSON_KEYS for k in words)):
+                continue
             replied=False
-            for reply in pages(comment["id"]+"/comments",{"fields":"id,from","limit":50},5):
-                # If reply authors are unavailable, do not risk sending duplicate replies.
-                if not reply.get("from",{}).get("id") or reply["from"]["id"]==page:
+            for reply in pages(comment["id"]+"/comments",{"fields":"id,from,message","limit":50},5):
+                if reply.get("from",{}).get("id")==page or reply.get("message","").startswith("කේන්දරය පිළිතුර:") or reply.get("message","")==msg:
                     replied=True;break
-            if replied:continue
-            result=call("POST",comment["id"]+"/comments",data={"message":msg})
+            if replied:
+                stats["already_replied"]+=1
+                continue
+            result=call("POST",comment["id"]+"/comments",data={"message":"කේන්දරය පිළිතුර:\n"+msg})
             if not result.get("id"):raise RuntimeError("Missing reply ID")
             count+=1
             print("Reply submitted:",result["id"])
+    print("Scan counters:",stats)
     print("Replies submitted:",count)
 if __name__=="__main__":main()
