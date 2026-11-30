@@ -17,6 +17,13 @@ MOON=[
 ("මිතුරන්, කණ්ඩායම් වැඩ හා දිගුකාලීන ඉලක්ක ගැන අවධානය දෙන්න.","අනවශ්‍ය සමාජ වියදම්වලින් වළකින්න."),
 ("විවේකය, පෞද්ගලික කාලය හා වියදම් සැලසුම් කිරීමට අවධානය දෙන්න.","මහන්සිය නොසලකා වැඩ කිරීමෙන් වළකින්න.")]
 def items(day):
+    import hashlib
+    from datetime import date
+    weekday=date.fromisoformat(day).weekday()
+    # Symbolic entertainment numbers, explicitly not lottery forecasts.
+    # Conventional weekday planetary-hour ruler, using a fixed illustrative 06:00 sunrise.
+    rulers=[6,2,5,1,4,0,3] # Monday through Sunday, Chaldean cycle index
+    sign_rulers=[2,4,5,6,3,5,4,2,1,0,0,1]
     from astrology import positions,HOUSE_TOPICS,HOUSE_GUIDE
     p=positions(day)
     for i,sign in enumerate(SIGNS):
@@ -39,5 +46,10 @@ def items(day):
               ("වාසිදායක වෙලාව","පොදු ලග්නයෙන් නිශ්චිත සුබ නැකතක් තීරණය නොකරයි; කාර්යය හා ස්ථානය අනුව නැකත වෙනස් වේ."),
               ("ලොතරැයි වාසනා අංක","ග්‍රහ ගණනයෙන් දිනුම් අංක හෝ ජයග්‍රහණය නිශ්චය කළ නොහැක.")]
         short="\n".join(["අද: "+outlook,"ආදරය: "+HOUSE_TOPICS[h("ශුක්‍ර")],"රැකියාව: "+HOUSE_TOPICS[h("රවි")],"මුදල්: "+HOUSE_TOPICS[h("ගුරු")],"අද කරන්න: "+good,"වර්ණය: "+COLORS[i]+" | සුබ අංකය: "+str(NUMBERS[i])])
+        seed=hashlib.sha256((day+sign).encode()).digest()
+        picks=sorted(set(1+x%49 for x in seed))[:4]
+        hour=next(j for j in range(7) if (rulers[weekday]+j)%7==sign_rulers[i])
+        time=f"{6+hour:02d}:00 – {7+hour:02d}:00"
+        rows=[(k,(", ".join(f"{n:02d}" for n in picks)+" (විනෝදාත්මක තේරීම්; දිනුම් අනාවැකියක් නොවේ)") if k=="ලොතරැයි වාසනා අංක" else (time+" (සංකේතාත්මක වේලාව; සැබෑ නැකතක් නොවේ)") if k=="වාසිදායක වෙලාව" else v) for k,v in rows]
         full="\n".join(k+": "+v for k,v in rows)
         yield i,SLUGS[i],sign,short,full
