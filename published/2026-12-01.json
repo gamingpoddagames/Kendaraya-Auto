@@ -630,5 +630,8 @@
     "result": {
       "success": true
     }
+  },
+  "aries-new-format-v1-post": {
+    "status": "pending"
   }
 }
