@@ -1,19 +1,38 @@
 name: Kendaraya daily content
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/daily.yml
   schedule:
-    - cron: '45 0-11 * * *'
+    - cron: '30 0 * * *'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: kendaraya-daily
   cancel-in-progress: false
 jobs:
-  validate:
+  publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python validate_content.py
+      - name: Install media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0
+          python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests
+          git config user.name "Kendaraya automation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Publish daily zodiac reflections
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+        run: python publish_daily.py
