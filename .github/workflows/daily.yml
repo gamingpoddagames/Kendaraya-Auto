@@ -27,7 +27,7 @@ jobs:
           python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests pyswisseph==2.10.3.2
           git config user.name "Kendaraya automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Publish calculated daily planetary transits
+      - name: Publish expanded daily astrology and education
         env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
