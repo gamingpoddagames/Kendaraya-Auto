@@ -17,7 +17,11 @@ def checkpoint(key,value):
     STATE.write_text(json.dumps(state,ensure_ascii=False,indent=2))
     subprocess.run(["git","add",str(STATE)],check=True)
     subprocess.run(["git","commit","-m","Record publication "+key],check=True)
-    subprocess.run(["git","push"],check=True)
+    for attempt in range(4):
+        result=subprocess.run(["git","push"])
+        if result.returncode==0: return
+        subprocess.run(["git","pull","--rebase","origin","main"],check=True)
+    raise RuntimeError("Publication checkpoint push failed")
 def request(s,method,url,**kwargs):
     try:
         r=s.request(method,url,timeout=180,**kwargs)
@@ -76,8 +80,8 @@ def blogger(slug,sign,full):
     body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
     data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"]})
     return {"id":data["id"],"url":data.get("url","")}
-if any(v.get("status")=="pending" for v in state.values()):
-    raise RuntimeError("Pending publication needs reconciliation in "+str(STATE))
+for key,value in state.items():
+    if value.get("status")=="pending": print("Skipping unresolved publication to avoid duplicate:",key)
 errors=[]
 for i,slug,sign,short,full in items(DAY):
     caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය"
@@ -94,5 +98,5 @@ for i,slug,sign,short,full in items(DAY):
     except Exception as e:
         print(slug,type(e).__name__,str(e))
         errors.append(slug)
-        if any(v.get("status")=="pending" for v in state.values()): break
+        if isinstance(e,subprocess.CalledProcessError): raise
 if errors: sys.exit(1)
