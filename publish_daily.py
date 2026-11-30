@@ -69,12 +69,12 @@ def reel(path,caption):
         request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
     return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
 def blogger(slug,sign,full):
-    title=sign+" ලග්නය | දවසේ සිතුවිල්ල | "+DAY
+    title=sign+" ලග්නය | දෛනික ග්‍රහ ගෝචරය | "+DAY
     art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
     # Public original atlas, not a claimed individual forecast illustration.
     body='<div style="text-align:center"><img src="'+art+'" alt="කේන්දරය ලග්න දොළහ" style="max-width:100%;height:auto"/></div>'
     body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
-    data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දවසේ සිතුවිලි"]})
+    data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"]})
     return {"id":data["id"],"url":data.get("url","")}
 if any(v.get("status")=="pending" for v in state.values()):
     raise RuntimeError("Pending publication needs reconciliation in "+str(STATE))
@@ -84,7 +84,7 @@ for i,slug,sign,short,full in items(DAY):
     folder=Path("output")/DAY/slug
     try:
         if not all(slug+"-"+x in state for x in ("post","reel","story")):
-            render(i,short+" (දවසේ සිතුවිල්ල)",DAY,folder)
+            render(i,short,DAY,folder)
         for kind,fn in [
             ("blog",lambda:blogger(slug,sign,full)),
             ("post",lambda:photo(folder/"post.jpg",caption,True)),
