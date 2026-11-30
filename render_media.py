@@ -21,6 +21,10 @@ def font(size,bold=False):
     return ImageFont.truetype(str(files[0]),size,layout_engine=ImageFont.Layout.RAQM)
 
 def artwork(i):
+    individual=ASSETS/"zodiac"/(SLUGS[i]+".png")
+    if individual.is_file():
+        with Image.open(individual) as im:
+            return im.convert("RGB")
     atlas=ASSETS/"zodiac-atlas.png"
     if not atlas.is_file():
         raise FileNotFoundError("Upload the generated 12-sign chart to assets/zodiac-atlas.png")
