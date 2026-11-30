@@ -31,6 +31,10 @@
     }
   },
   "taurus-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122100715293565095",
+      "post_id": "1483976658129355_122100715317565095"
+    }
   }
 }
