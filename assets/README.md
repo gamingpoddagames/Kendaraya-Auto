@@ -1,0 +1,2 @@
+# Artwork
+Upload the previously generated twelve-sign cosmic chart (original PNG, all twelve framed illustrated tiles) as zodiac-atlas.png in this folder. The renderer crops each illustration above its baked-in caption and draws correct Sinhala labels with Noto Sans Sinhala. No Unicode zodiac glyphs are used. The atlas must match the approved 4-column, 3-row layout. No AI service is called at runtime. The PNG has not yet been transferred to GitHub.
