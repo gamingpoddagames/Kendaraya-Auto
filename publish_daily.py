@@ -94,6 +94,20 @@ for i,slug,sign,short,full in items(DAY):
     caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය @highlight"
     folder=Path("output")/DAY/slug
     try:
+        if os.getenv("PUBLISH_UPDATED_SAMPLE")=="true" and slug=="aries":
+            keys=[slug+"-new-format-v1-"+kind for kind in ("post","reel","story")]
+            if any(k not in state for k in keys):
+                render(i,short,DAY,folder,full=full)
+                sample_caption="අද මේෂ ලග්නය — වැඩි විස්තර සහිත විශේෂ පලාපල\n\n"+caption
+                for key,fn in zip(keys,(
+                    lambda:photo(folder/"post.jpg",sample_caption,True),
+                    lambda:reel(folder/"reel.mp4",sample_caption),
+                    lambda:story(folder/"story.jpg"))):
+                    try:
+                        once(key,fn)
+                    except APIError as e:
+                        print("Updated sample publication failed:",key,str(e))
+                        errors.append(key)
         if os.getenv("REFRESH_EXISTING")=="true":
             for kind in ("blog","post","reel"):
                 old=state.get(slug+"-"+kind,{})
