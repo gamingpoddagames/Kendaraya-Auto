@@ -574,6 +574,9 @@
     }
   },
   "scorpio-expanded-v3-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true
+    }
   }
 }
