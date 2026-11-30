@@ -23,6 +23,11 @@ def checkpoint(key,value):
         if result.returncode==0: return
         subprocess.run(["git","pull","--rebase","origin","main"],check=True)
     raise RuntimeError("Publication checkpoint push failed")
+class APIError(RuntimeError):
+    def __init__(self,status,code):
+        self.status=status
+        self.code=code
+        super().__init__(f"API HTTP {status} code {code}")
 def request(s,method,url,**kwargs):
     try:
         r=s.request(method,url,timeout=180,**kwargs)
@@ -34,7 +39,7 @@ def request(s,method,url,**kwargs):
             code=e.get("code","") if isinstance(e,dict) else e
             print("API HTTP",r.status_code,"code",str(code)[:40])
         except ValueError: print("API HTTP",r.status_code)
-        raise RuntimeError("API request failed")
+        raise APIError(r.status_code,code if "code" in locals() else None)
     return r.json()
 def required(name):
     v=os.environ.get(name,"").strip()
@@ -94,12 +99,23 @@ for i,slug,sign,short,full in items(DAY):
                 old=state.get(slug+"-"+kind,{})
                 result=old.get("result",{})
                 if old.get("status")!="submitted": continue
-                if kind=="blog" and result.get("id"):
-                    once(slug+"-expanded-v2-blog",lambda:blogger(slug,sign,full,result["id"]))
-                elif kind=="post" and result.get("id"):
-                    once(slug+"-expanded-v2-post",lambda:graph("POST",result["id"],data={"caption":caption}))
-                elif kind=="reel" and result.get("post_id"):
-                    once(slug+"-expanded-v2-reel",lambda:graph("POST",result["post_id"],data={"description":caption}))
+                key=slug+"-expanded-v3-"+kind
+                if key in state: continue
+                try:
+                    if kind=="blog" and result.get("id"):
+                        once(key,lambda:blogger(slug,sign,full,result["id"]))
+                    elif kind=="post" and result.get("post_id"):
+                        once(key,lambda:graph("POST",result["post_id"],data={"message":caption}))
+                    elif kind=="reel":
+                        # Existing reel media and descriptions cannot reliably be edited through this API.
+                        print("Existing reel retained:",slug)
+                except APIError as e:
+                    if kind=="post" and e.status==400 and str(e.code)=="3":
+                        checkpoint(key,{"status":"unsupported","reason":"Facebook does not permit this edit"})
+                        print("Existing Facebook post edit unsupported; continuing:",slug)
+                    else:
+                        print("Refresh failed:",slug,kind,str(e))
+                        errors.append(slug+"-"+kind)
         if not all(slug+"-"+x in state for x in ("post","reel","story")):
             render(i,short,DAY,folder,full=full)
         for kind,fn in [
