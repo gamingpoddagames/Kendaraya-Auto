@@ -396,6 +396,10 @@
     "status": "pending"
   },
   "leo-expanded-v1-blog": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "6521057822470964902",
+      "url": "https://kendarayasl.blogspot.com/2026/11/2026-12-01_0865079393.html"
+    }
   }
 }
