@@ -426,6 +426,10 @@
     "status": "pending"
   },
   "scorpio-expanded-v1-blog": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "8646197211832798687",
+      "url": "https://kendarayasl.blogspot.com/2026/11/2026-12-01_0792096258.html"
+    }
   }
 }
