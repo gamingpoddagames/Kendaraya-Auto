@@ -500,5 +500,8 @@
     "result": {
       "success": true
     }
+  },
+  "gemini-expanded-v3-blog": {
+    "status": "pending"
   }
 }
