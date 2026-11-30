@@ -176,6 +176,10 @@
     }
   },
   "libra-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122100717933565095",
+      "post_id": "1483976658129355_122100717963565095"
+    }
   }
 }
