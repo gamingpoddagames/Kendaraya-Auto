@@ -593,6 +593,10 @@
     }
   },
   "capricorn-expanded-v3-blog": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "13187363471643380",
+      "url": "https://kendarayasl.blogspot.com/2026/11/2026-12-01_01516279520.html"
+    }
   }
 }
