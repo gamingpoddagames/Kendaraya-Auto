@@ -1,0 +1,113 @@
+import os,re,unicodedata
+from datetime import datetime,timedelta
+from zoneinfo import ZoneInfo
+import requests
+from daily_reflections import items
+from astrology_education import LESSONS
+
+ALIASES=[
+["මේෂ","මෙෂ","mesha","mesha lagna","aries"],
+["වෘෂභ","වෘෂබ","වෘශභ","wrushaba","vrushabha","taurus"],
+["මිථුන","මිතුන","mithuna","mithuna","gemini"],
+["කටක","kataka","kataka lagna","cancer"],
+["සිංහ","සින්හ","sinha","singha","leo"],
+["කන්‍යා","කන්යා","kanya","virgo"],
+["තුලා","thula","tula","libra"],
+["වෘශ්චික","වෘෂ්චික","wrushchika","vrushchika","scorpio"],
+["ධනු","දනු","dhanu","danu","sagittarius"],
+["මකර","makara","capricorn"],
+["කුම්භ","කුම්බ","kumbha","kumba","aquarius"],
+["මීන","මින","meena","mina","pisces"]]
+TOPICS=[
+(("ආදර","විවාහ","love","marriage","adare","vivaha"),"ආදරය"),
+(("රැකියා","රැකියාව","ව්‍යාපාර","business","job","career","rakiya"),"රැකියාව හා ව්‍යාපාර"),
+(("මුදල්","සල්ලි","money","salli","finance"),"මුදල්"),
+(("පවුල","නිවස","family","pawula"),"පවුල"),
+(("සෞඛ්‍ය","සෞඛ්ය","health","සනීප"),"සෞඛ්‍ය හා මනස"),
+(("අධ්‍යාපන","education","exam"),"අධ්‍යාපනය හා ගනුදෙනු"),
+(("ලොතරැයි","lottery","lotharai"),"ලොතරැයි වාසනා අංක"),
+(("අංක","number","anka"),"සුබ අංක"),
+(("වර්ණ","පාට","color","colour","pata"),"වාසනාවන්ත වර්ණය"),
+(("වේලාව","වෙලාව","time","welawa"),"වාසිදායක වෙලාව")]
+LESSON_KEYS=[(("ලග්නය කියන්නේ","what is lagna"),0),(("ධන යෝග","ධනයෝග","dhana yoga"),1),(("ග්‍රහ අපල","graha apala"),2),(("නැකත","නැකත්","nakath"),3),(("හතරවැනි භාව","4th house"),4),(("හත්වැනි භාව","7th house"),5),(("ගෝචරය කියන්නේ","ජන්ම කේන්දරය","transit"),6)]
+def normalize(t):return unicodedata.normalize("NFC",t).casefold()
+def matched(t,a):
+    if a.isascii():return bool(re.search(r"(?<![a-z])"+re.escape(a)+r"(?![a-z])",t))
+    return a in t
+def signs(t):return [i for i,aliases in enumerate(ALIASES) if any(matched(t,a) for a in aliases)]
+def answer(message,parent,daily):
+    t=normalize(message)
+    if not t.strip():return None
+    # Do not solicit or echo private birth details or provide personal medical predictions.
+    if re.search(r"\b(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b",t):
+        return "පෞද්ගලික උපන් තොරතුරු පොදු comments වල පළ නොකරන්න. ඔබේ ලග්නය සඳහන් කළොත් පොදු දෛනික ගෝචර විස්තර ලබාදිය හැක."
+    own=signs(t)
+    topics=[label for words,label in TOPICS if any(matched(t,x) for x in words)]
+    general=any(matched(t,x) for x in ("පලාපල","පලපල","ලග්න","lagna","lagana","palapala","horoscope"))
+    if not own:
+        for keys,j in LESSON_KEYS:
+            if any(matched(t,k) for k in keys):return LESSONS[j][1]
+    if not own and (topics or general):
+        own=signs(normalize(parent))
+    if len(own)!=1:
+        return "ඔබට දැනගැනීමට අවශ්‍ය ලග්නය සඳහන් කරන්න." if general or topics or own else None
+    sign,full=daily[own[0]]
+    lines=full.splitlines()
+    selected=[line for line in lines if any(line.startswith(label) for label in topics)]
+    if not selected:selected=lines
+    if any("ලොතරැයි" in line or "වාසිදායක වෙලාව" in line or "සුබ අංක" in line for line in selected):
+        note="වාසනා අංක සහ වේලාව සංකේතාත්මකයි; ලොතරැයි දිනුම් අනාවැකි නොවේ."
+        if note not in selected:selected.append(note)
+    return sign+" ලග්නය — අද දවස\n"+"\n".join(selected)
+def main():
+    page=os.environ["FB_PAGE_ID"].strip()
+    token=os.environ["FB_PAGE_ACCESS_TOKEN"].strip()
+    s=requests.Session()
+    s.headers["Authorization"]="Bearer "+token
+    base="https://graph.facebook.com/v25.0/"
+    def call(method,path,**kw):
+        try:r=s.request(method,base+path,timeout=45,**kw)
+        except requests.RequestException:raise RuntimeError("Facebook network request failed")
+        if not r.ok:
+            try:code=r.json().get("error",{}).get("code","unknown")
+            except ValueError:code="unknown"
+            raise RuntimeError(f"Facebook HTTP {r.status_code}, code {code}")
+        return r.json()
+    def pages(path,params,max_pages=10):
+        after=None
+        for _ in range(max_pages):
+            query=dict(params)
+            if after:query["after"]=after
+            data=call("GET",path,params=query)
+            yield from data.get("data",[])
+            paging=data.get("paging",{})
+            if not paging.get("next"):return
+            nxt=paging.get("cursors",{}).get("after")
+            if not nxt or nxt==after:raise RuntimeError("Incomplete pagination")
+            after=nxt
+        raise RuntimeError("Pagination limit reached")
+    if call("GET","me",params={"fields":"id"}).get("id")!=page:raise RuntimeError("Wrong page")
+    now=datetime.now(ZoneInfo("Asia/Colombo"))
+    daily={i:(sign,full) for i,_,sign,_,full in items(now.date().isoformat())}
+    cutoff=int((now-timedelta(days=7)).timestamp())
+    count=0
+    for post in pages(page+"/posts",{"fields":"id,message","since":cutoff,"limit":50},5):
+        if count>=20:break
+        for comment in pages(post["id"]+"/comments",{"fields":"id,message,from,created_time","filter":"toplevel","limit":50},5):
+            if count>=20:break
+            author=comment.get("from",{}).get("id")
+            if not author or author==page:continue
+            msg=answer(comment.get("message",""),post.get("message",""),daily)
+            if not msg:continue
+            replied=False
+            for reply in pages(comment["id"]+"/comments",{"fields":"id,from","limit":50},5):
+                # If reply authors are unavailable, do not risk sending duplicate replies.
+                if not reply.get("from",{}).get("id") or reply["from"]["id"]==page:
+                    replied=True;break
+            if replied:continue
+            result=call("POST",comment["id"]+"/comments",data={"message":msg})
+            if not result.get("id"):raise RuntimeError("Missing reply ID")
+            count+=1
+            print("Reply submitted:",result["id"])
+    print("Replies submitted:",count)
+if __name__=="__main__":main()
