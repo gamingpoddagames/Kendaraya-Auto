@@ -73,13 +73,14 @@ def reel(path,caption):
     with path.open("rb") as f:
         request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
     return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
-def blogger(slug,sign,full):
+def blogger(slug,sign,full,existing_id=None):
     title=sign+" ලග්නය | අද දවස | "+DAY if slug!="education" else sign
     art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
     # Public original atlas, not a claimed individual forecast illustration.
     body='<div style="text-align:center"><img src="'+art+'" alt="කේන්දරය ලග්න දොළහ" style="max-width:100%;height:auto"/></div>'
     body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
-    data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"] if slug!="education" else ["ජ්‍යොතිෂ දැනුම"]})
+    payload={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"] if slug!="education" else ["ජ්‍යොතිෂ දැනුම"]}
+    data=request(g,"PATCH",blog+"/posts/"+str(existing_id),json=payload) if existing_id else request(g,"POST",blog+"/posts",params={"isDraft":"false"},json=payload)
     return {"id":data["id"],"url":data.get("url","")}
 for key,value in state.items():
     if value.get("status")=="pending": print("Skipping unresolved publication to avoid duplicate:",key)
@@ -88,6 +89,17 @@ for i,slug,sign,short,full in items(DAY):
     caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය"
     folder=Path("output")/DAY/slug
     try:
+        if os.getenv("REFRESH_EXISTING")=="true":
+            for kind in ("blog","post","reel"):
+                old=state.get(slug+"-"+kind,{})
+                result=old.get("result",{})
+                if old.get("status")!="submitted": continue
+                if kind=="blog" and result.get("id"):
+                    once(slug+"-expanded-v1-blog",lambda:blogger(slug,sign,full,result["id"]))
+                elif kind=="post" and result.get("id"):
+                    once(slug+"-expanded-v1-post",lambda:graph("POST",result["id"],data={"caption":caption}))
+                elif kind=="reel" and result.get("post_id"):
+                    once(slug+"-expanded-v1-reel",lambda:graph("POST",result["post_id"],data={"description":caption}))
         if not all(slug+"-"+x in state for x in ("post","reel","story")):
             render(i,short,DAY,folder,full=full)
         for kind,fn in [
