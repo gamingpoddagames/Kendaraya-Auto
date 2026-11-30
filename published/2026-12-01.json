@@ -578,5 +578,8 @@
     "result": {
       "success": true
     }
+  },
+  "sagittarius-expanded-v3-blog": {
+    "status": "pending"
   }
 }
