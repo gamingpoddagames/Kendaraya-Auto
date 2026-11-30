@@ -74,7 +74,7 @@ def reel(path,caption):
         request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
     return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
 def blogger(slug,sign,full):
-    title=sign+" ලග්නය | දෛනික ග්‍රහ ගෝචරය | "+DAY if slug!="education" else sign
+    title=sign+" ලග්නය | අද දවස | "+DAY if slug!="education" else sign
     art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
     # Public original atlas, not a claimed individual forecast illustration.
     body='<div style="text-align:center"><img src="'+art+'" alt="කේන්දරය ලග්න දොළහ" style="max-width:100%;height:auto"/></div>'
@@ -89,7 +89,7 @@ for i,slug,sign,short,full in items(DAY):
     folder=Path("output")/DAY/slug
     try:
         if not all(slug+"-"+x in state for x in ("post","reel","story")):
-            render(i,short,DAY,folder)
+            render(i,short,DAY,folder,full=full)
         for kind,fn in [
             ("blog",lambda:blogger(slug,sign,full)),
             ("post",lambda:photo(folder/"post.jpg",caption,True)),
