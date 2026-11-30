@@ -1,0 +1,98 @@
+import os,sys,json,html,subprocess
+from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from urllib.parse import urlparse
+import requests
+from daily_reflections import items
+from render_media import render
+
+DAY=datetime.now(ZoneInfo("Asia/Colombo")).date().isoformat()
+ROOT=Path("published")
+ROOT.mkdir(exist_ok=True)
+STATE=ROOT/(DAY+".json")
+state=json.loads(STATE.read_text()) if STATE.exists() else {}
+def checkpoint(key,value):
+    state[key]=value
+    STATE.write_text(json.dumps(state,ensure_ascii=False,indent=2))
+    subprocess.run(["git","add",str(STATE)],check=True)
+    subprocess.run(["git","commit","-m","Record publication "+key],check=True)
+    subprocess.run(["git","push"],check=True)
+def request(s,method,url,**kwargs):
+    try:
+        r=s.request(method,url,timeout=180,**kwargs)
+    except requests.RequestException:
+        raise RuntimeError("Network request failed; inspect destination before retry")
+    if not r.ok:
+        try:
+            e=r.json().get("error",{})
+            code=e.get("code","") if isinstance(e,dict) else e
+            print("API HTTP",r.status_code,"code",str(code)[:40])
+        except ValueError: print("API HTTP",r.status_code)
+        raise RuntimeError("API request failed")
+    return r.json()
+def required(name):
+    v=os.environ.get(name,"").strip()
+    if not v: raise RuntimeError("Missing "+name)
+    return v
+fb=requests.Session()
+token=required("FB_PAGE_ACCESS_TOKEN")
+fb.headers["Authorization"]="Bearer "+token
+page=required("FB_PAGE_ID")
+base="https://graph.facebook.com/v25.0/"
+def graph(method,edge,**kw): return request(fb,method,base+edge,**kw)
+if graph("GET","me",params={"fields":"id"}).get("id")!=page: raise RuntimeError("Wrong Facebook page")
+g=requests.Session()
+auth=request(requests.Session(),"POST","https://oauth2.googleapis.com/token",data={"client_id":required("BLOGGER_CLIENT_ID"),"client_secret":required("BLOGGER_CLIENT_SECRET"),"refresh_token":required("BLOGGER_REFRESH_TOKEN"),"grant_type":"refresh_token"})
+g.headers["Authorization"]="Bearer "+auth["access_token"]
+blog="https://www.googleapis.com/blogger/v3/blogs/"+required("BLOGGER_BLOG_ID")
+if urlparse(request(g,"GET",blog)["url"]).hostname!="kendarayasl.blogspot.com": raise RuntimeError("Wrong blog")
+def once(key,fn):
+    if key in state:
+        print("Already recorded:",key)
+        return
+    # Persist an intent before a write; ambiguous outcomes require reconciliation, not duplicate posts.
+    checkpoint(key,{"status":"pending"})
+    result=fn()
+    checkpoint(key,{"status":"submitted","result":result})
+def photo(path,caption,published):
+    with path.open("rb") as f:
+        return graph("POST",page+"/photos",data={"caption":caption,"published":str(published).lower()},files={"source":f})
+def story(path):
+    obj=photo(path,"",False)
+    return graph("POST",page+"/photo_stories",data={"photo_id":obj["id"]})
+def reel(path,caption):
+    obj=graph("POST",page+"/video_reels",data={"upload_phase":"start"})
+    url=obj["upload_url"]
+    if urlparse(url).hostname!="rupload.facebook.com": raise RuntimeError("Unexpected upload host")
+    with path.open("rb") as f:
+        request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
+    return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
+def blogger(slug,sign,full):
+    title=sign+" ලග්නය | දවසේ සිතුවිල්ල | "+DAY
+    art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
+    # Public original atlas, not a claimed individual forecast illustration.
+    body='<div style="text-align:center"><img src="'+art+'" alt="කේන්දරය ලග්න දොළහ" style="max-width:100%;height:auto"/></div>'
+    body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
+    data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දවසේ සිතුවිලි"]})
+    return {"id":data["id"],"url":data.get("url","")}
+if any(v.get("status")=="pending" for v in state.values()):
+    raise RuntimeError("Pending publication needs reconciliation in "+str(STATE))
+errors=[]
+for i,slug,sign,short,full in items(DAY):
+    caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය"
+    folder=Path("output")/DAY/slug
+    try:
+        if not all(slug+"-"+x in state for x in ("post","reel","story")):
+            render(i,short+" (දවසේ සිතුවිල්ල)",DAY,folder)
+        for kind,fn in [
+            ("blog",lambda:blogger(slug,sign,full)),
+            ("post",lambda:photo(folder/"post.jpg",caption,True)),
+            ("reel",lambda:reel(folder/"reel.mp4",caption)),
+            ("story",lambda:story(folder/"story.jpg"))]:
+            once(slug+"-"+kind,fn)
+    except Exception as e:
+        print(slug,type(e).__name__,str(e))
+        errors.append(slug)
+        if any(v.get("status")=="pending" for v in state.values()): break
+if errors: sys.exit(1)
