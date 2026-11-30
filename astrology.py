@@ -11,10 +11,20 @@ def positions(day):
     swe.set_sid_mode(swe.SIDM_LAHIRI)
     flags=swe.FLG_MOSEPH|swe.FLG_SIDEREAL|swe.FLG_SPEED
     return {name:swe.calc_ut(jd,num,flags)[0][0]%360 for name,num in PLANETS.items()}
+TOPICS={
+"චන්ද්‍ර":("මානසික තත්ත්වය හා දෛනික කටයුතු","චන්ද්‍රයා"),
+"ශුක්‍ර":("ආදරය හා සබඳතා","ශුක්‍රයා"),
+"බුධ":("අධ්‍යාපනය හා ගනුදෙනු","බුධ"),
+"කුජ":("ක්‍රියාශීලීත්වය හා උත්සාහය","කුජ"),
+"ගුරු":("දියුණුව හා දැනුම","ගුරු"),
+"ශනි":("වගකීම් හා දිගුකාලීන කටයුතු","ශනි"),
+"රවි":("නායකත්වය හා වෘත්තීය කටයුතු","රවි")}
 def interpretation(i,p):
-    moon=(int(p["චන්ද්‍ර"]//30)-i)%12
-    jupiter=(int(p["ගුරු"]//30)-i)%12
-    saturn=(int(p["ශනි"]//30)-i)%12
-    return ("චන්ද්‍ර ගෝචරය: "+str(moon+1)+" වැනි භාවය. සාම්ප්‍රදායික ගෝචර අර්ථකථනය අනුව "+HOUSE_TOPICS[moon]+" කෙරෙහි අවධානය යොමු කරන්න.",
-    "ගුරු ගෝචරය: "+str(jupiter+1)+" වැනි භාවය — "+HOUSE_TOPICS[jupiter]+". ශනි ගෝචරය: "+str(saturn+1)+" වැනි භාවය — "+HOUSE_TOPICS[saturn]+".",
-    "ග්‍රහ පිහිටීම්: "+", ".join(n+" "+SIGNS[int(v//30)]+" "+format(v%30,".1f")+"°" for n,v in p.items())+". ලහිරි අයනාංශය, පෙ.ව. 6.00 ශ්‍රී ලංකා වේලාව. ")
+    def house(name): return (int(p[name]//30)-i)%12
+    def line(name):
+        h=house(name)
+        topic,planet=TOPICS[name]
+        return f"{topic}: {planet} {h+1} වැනි භාවයේ. ගෝචර සම්ප්‍රදාය තුළ {HOUSE_TOPICS[h]} සමඟ සම්බන්ධ කර විග්‍රහ කරයි."
+    short="\n".join(f"{name} — {house(name)+1} වැනි භාවය: {HOUSE_TOPICS[house(name)]}" for name in ("චන්ද්‍ර","ශුක්‍ර","බුධ","ගුරු","ශනි"))
+    details="ග්‍රහ පිහිටීම්: "+", ".join(n+" "+SIGNS[int(v//30)]+" "+format(v%30,".1f")+"°" for n,v in p.items())+". ලහිරි අයනාංශය | ශ්‍රී ලංකා වේලාව පෙ.ව. 6.00."
+    return short,"\n".join(line(n) for n in TOPICS),details
