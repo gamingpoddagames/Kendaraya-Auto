@@ -160,5 +160,8 @@
       "message": "Video is Processing. To check the status of the video, please follow the instructions listed at https://developers.facebook.com/docs/video-api/guides/reels-publishing#get-the-upload-status.",
       "post_id": "122100717567565095"
     }
+  },
+  "virgo-story": {
+    "status": "pending"
   }
 }
