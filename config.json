@@ -1,0 +1,29 @@
+{
+  "timezone": "Asia/Colombo",
+  "signs": [
+    "මේෂ",
+    "වෘෂභ",
+    "මිථුන",
+    "කටක",
+    "සිංහ",
+    "කන්‍යා",
+    "තුලා",
+    "වෘශ්චික",
+    "ධනු",
+    "මකර",
+    "කුම්භ",
+    "මීන"
+  ],
+  "formats": [
+    "post",
+    "reel",
+    "story"
+  ],
+  "platforms": [
+    "facebook",
+    "blogger"
+  ],
+  "voice": false,
+  "runtime_ai": false,
+  "require_reviewed_source": true
+}
