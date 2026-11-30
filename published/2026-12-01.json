@@ -285,6 +285,10 @@
     }
   },
   "aquarius-blog": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "462301449740327189",
+      "url": "https://kendarayasl.blogspot.com/2026/11/2026-12-01_01061707479.html"
+    }
   }
 }
