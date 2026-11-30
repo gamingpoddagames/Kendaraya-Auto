@@ -376,6 +376,10 @@
     "status": "pending"
   },
   "gemini-expanded-v1-blog": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "3090113337251722945",
+      "url": "https://kendarayasl.blogspot.com/2026/11/2026-12-01_01286915960.html"
+    }
   }
 }
