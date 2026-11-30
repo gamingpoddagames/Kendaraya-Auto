@@ -58,7 +58,7 @@ def card(i,text,day,height,output,invite=False):
     d.rounded_rectangle((26,26,w-26,height-26),radius=36,outline=GOLD,width=4)
     d.text((w/2,100),"කේන්දරය",font=font(64,True),fill=GOLD,anchor="mm")
     d.text((w/2,180),day,font=font(32),fill=WHITE,anchor="mm")
-    pic_h=440 if height==1350 else 550
+    pic_h=290 if height==1350 else 420
     pic=ImageOps.contain(art,(940,pic_h))
     bg.paste(pic,((w-pic.width)//2,222))
     d=ImageDraw.Draw(bg)
@@ -66,10 +66,10 @@ def card(i,text,day,height,output,invite=False):
     d.text((w/2,y),"කේන්දරය සමඟ එක්වන්න" if invite else SIGNS[i]+" ලග්නය",font=font(54,True),fill=GOLD,anchor="mt")
     y+=100
     bottom=height-150
-    for size in range(46,26,-2):
+    for size in range(44,26,-2):
         f=font(size)
         lines=wrap(d,text,f,870)
-        step=int(size*1.65)
+        step=int(size*1.45)
         if len(lines)*step<=bottom-y: break
     else: raise ValueError("Content too long for card; provide a concise reviewed excerpt")
     for line in lines:
