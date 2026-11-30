@@ -604,5 +604,8 @@
     "result": {
       "success": true
     }
+  },
+  "aquarius-expanded-v3-blog": {
+    "status": "pending"
   }
 }
