@@ -645,5 +645,8 @@
       "message": "Video is Processing. To check the status of the video, please follow the instructions listed at https://developers.facebook.com/docs/video-api/guides/reels-publishing#get-the-upload-status.",
       "post_id": "122100736209565095"
     }
+  },
+  "aries-new-format-v1-story": {
+    "status": "pending"
   }
 }
