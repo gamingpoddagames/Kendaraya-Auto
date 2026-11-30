@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 import requests
 from daily_reflections import items
 from render_media import render
+from astrology_education import lesson
 
 DAY=datetime.now(ZoneInfo("Asia/Colombo")).date().isoformat()
 ROOT=Path("published")
@@ -73,12 +74,12 @@ def reel(path,caption):
         request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
     return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
 def blogger(slug,sign,full):
-    title=sign+" ලග්නය | දෛනික ග්‍රහ ගෝචරය | "+DAY
+    title=sign+" ලග්නය | දෛනික ග්‍රහ ගෝචරය | "+DAY if slug!="education" else sign
     art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
     # Public original atlas, not a claimed individual forecast illustration.
     body='<div style="text-align:center"><img src="'+art+'" alt="කේන්දරය ලග්න දොළහ" style="max-width:100%;height:auto"/></div>'
     body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
-    data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"]})
+    data=request(g,"POST",blog+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"] if slug!="education" else ["ජ්‍යොතිෂ දැනුම"]})
     return {"id":data["id"],"url":data.get("url","")}
 for key,value in state.items():
     if value.get("status")=="pending": print("Skipping unresolved publication to avoid duplicate:",key)
@@ -99,4 +100,12 @@ for i,slug,sign,short,full in items(DAY):
         print(slug,type(e).__name__,str(e))
         errors.append(slug)
         if isinstance(e,subprocess.CalledProcessError): raise
+try:
+    title,body=lesson(DAY)
+    caption=title+"\n\n"+body+"\n#කේන්දරය #ජ්‍යොතිෂදැනුම"
+    once("education-blog",lambda:blogger("education",title,body))
+    once("education-post",lambda:graph("POST",page+"/feed",data={"message":caption}))
+except Exception as e:
+    print("Education publication:",type(e).__name__,str(e))
+    errors.append("education")
 if errors: sys.exit(1)
