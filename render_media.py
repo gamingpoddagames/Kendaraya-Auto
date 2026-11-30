@@ -58,7 +58,7 @@ def card(i,text,day,height,output,invite=False):
     d.rounded_rectangle((26,26,w-26,height-26),radius=36,outline=GOLD,width=4)
     d.text((w/2,100),"කේන්දරය",font=font(64,True),fill=GOLD,anchor="mm")
     d.text((w/2,180),day,font=font(32),fill=WHITE,anchor="mm")
-    pic_h=290 if height==1350 else 420
+    pic_h=250 if height==1350 else 360
     pic=ImageOps.contain(art,(940,pic_h))
     bg.paste(pic,((w-pic.width)//2,222))
     d=ImageDraw.Draw(bg)
@@ -73,7 +73,7 @@ def card(i,text,day,height,output,invite=False):
         if len(lines)*step<=bottom-y: break
     else: raise ValueError("Content too long for card; provide a concise reviewed excerpt")
     for line in lines:
-        d.text((w/2,y),line,font=f,fill=WHITE,anchor="mt")
+        d.text((w/2,y),line,font=f,fill=GOLD if ":" in line else WHITE,anchor="mt")
         y+=step
     d.text((w/2,height-110),"දිනපතා අප සමඟ එක්වන්න",font=font(31,True),fill=GOLD,anchor="mm")
     bg.convert("RGB").save(output,quality=94)
@@ -98,10 +98,26 @@ def music(path,duration,variant):
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
         wf.writeframes((np.clip(sound,-1,1)*32767).astype("<i2").tobytes())
 
-def render(i,text,day,out,invite=False):
+def render(i,text,day,out,invite=False,full=None):
     out.mkdir(parents=True,exist_ok=True)
     card(i,text,day,1350,out/"post.jpg",invite)
     card(i,text,day,1920,out/"story.jpg",invite)
+    if full and not invite:
+        rows=full.splitlines()
+        sections=[rows[j:j+3] for j in range(0,len(rows),3)]
+        sections=[section for section in sections if section]
+        frames=[]
+        for j,section in enumerate(sections):
+            frame=out/f"scene-{j:02d}.jpg"
+            card(i,"\n".join(section),day,1920,frame)
+            frames.append(frame)
+        duration=8*len(frames)
+        music(out/"music.wav",duration,i)
+        manifest=out/"scenes.txt"
+        manifest.write_text("".join(f"file '{p.name}'\nduration 8\n" for p in frames)+f"file '{frames[-1].name}'\n",encoding="utf-8")
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(manifest),"-i",str(out/"music.wav"),"-vf","fps=30,format=yuv420p","-t",str(duration),"-c:v","libx264","-preset","fast","-c:a","aac","-b:a","128k","-movflags","+faststart",str(out/"reel.mp4")],check=True)
+        (out/"caption.txt").write_text(full,encoding="utf-8")
+        return
     music(out/"music.wav",18,i)
     subprocess.run(["ffmpeg","-y","-loglevel","error","-loop","1","-i",str(out/"story.jpg"),"-i",str(out/"music.wav"),"-vf","scale=2160:3840,zoompan=z='1+0.025*on/540':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30,fade=t=in:d=0.6,fade=t=out:st=17.3:d=0.7","-t","18","-c:v","libx264","-preset","fast","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart",str(out/"reel.mp4")],check=True)
     (out/"caption.txt").write_text(("කේන්දරය සමඟ එක්වන්න" if invite else SIGNS[i]+" ලග්නය")+"\n"+day+"\n"+text,encoding="utf-8")
