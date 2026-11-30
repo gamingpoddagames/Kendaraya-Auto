@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core libraqm0
-          python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests
+          python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests pyswisseph==2.10.3.2
           git config user.name "Kendaraya automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Publish daily zodiac reflections
@@ -36,3 +36,9 @@ jobs:
           BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
         run: python publish_daily.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kendaraya-daily-media
+          path: output/
+          if-no-files-found: warn
