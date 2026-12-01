@@ -1,4 +1,6 @@
-import os,sys,json,html,subprocess
+import os,sys,json,html,subprocess,smtplib,ssl,re
+from email.message import EmailMessage
+from email.utils import make_msgid
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -53,15 +55,21 @@ base="https://graph.facebook.com/v25.0/"
 def graph(method,edge,**kw): return request(fb,method,base+edge,**kw)
 if graph("GET","me",params={"fields":"id"}).get("id")!=page: raise RuntimeError("Wrong Facebook page")
 blog_ready=False
-g=requests.Session()
+mail_sender=mail_target=mail_password=""
 try:
-    auth=request(requests.Session(),"POST","https://oauth2.googleapis.com/token",data={"client_id":required("BLOGGER_CLIENT_ID"),"client_secret":required("BLOGGER_CLIENT_SECRET"),"refresh_token":required("BLOGGER_REFRESH_TOKEN"),"grant_type":"refresh_token"})
-    g.headers["Authorization"]="Bearer "+auth["access_token"]
-    blog="https://www.googleapis.com/blogger/v3/blogs/"+required("BLOGGER_BLOG_ID")
-    if urlparse(request(g,"GET",blog)["url"]).hostname!="kendarayasl.blogspot.com": raise RuntimeError("Wrong blog")
+    mail_sender=required("GMAIL_ADDRESS")
+    mail_target=required("BLOGGER_POST_EMAIL")
+    mail_password=required("GMAIL_APP_PASSWORD").replace(" ","")
+    if not re.fullmatch(r"[^@\s]+@blogger\.com",mail_target,re.I):
+        raise RuntimeError("Invalid Blogger posting address")
+    if not re.fullmatch(r"[^@\s]+@gmail\.com",mail_sender,re.I):
+        raise RuntimeError("Invalid Gmail sender address")
+    with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=30) as smtp:
+        smtp.login(mail_sender,mail_password)
     blog_ready=True
+    print("Blogger mail transport authenticated")
 except Exception as e:
-    print("::warning::Blogger unavailable: "+str(e)+"; Facebook publishing will continue. Renew Blogger OAuth credentials if invalid_grant.")
+    print("::warning::Blogger email authentication unavailable ("+type(e).__name__+"); Facebook continues")
 def once(key,fn):
     if key in state:
         print("Already recorded:",key)
@@ -84,14 +92,27 @@ def reel(path,caption):
         request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
     return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
 def blogger(slug,sign,full,existing_id=None):
-    title=sign+" ලග්නය | අද දවස | "+DAY if slug!="education" else sign
+    if existing_id: raise RuntimeError("Mail posting cannot edit existing Blogger articles")
+    title=sign+" ලග්නය | අද දවස | "+DAY if slug!="education" else sign+" | "+DAY
+    msg=EmailMessage()
+    msg["From"]=mail_sender
+    msg["To"]=mail_target
+    msg["Subject"]=title
+    msg["Message-ID"]=make_msgid(domain="gmail.com")
+    msg.set_content(full)
     art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
-    # Public original atlas, not a claimed individual forecast illustration.
-    body='<div style="text-align:center"><img src="'+art+'" alt="කේන්දරය ලග්න දොළහ" style="max-width:100%;height:auto"/></div>'
+    body='<p><img src="'+art+'" alt="කේන්දරය" style="max-width:100%;height:auto"></p>'
     body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
-    payload={"title":title,"content":body,"labels":[sign,"දෛනික ග්‍රහ ගෝචර"] if slug!="education" else ["ජ්‍යොතිෂ දැනුම"]}
-    data=request(g,"PATCH",blog+"/posts/"+str(existing_id),json=payload) if existing_id else request(g,"POST",blog+"/posts",params={"isDraft":"false"},json=payload)
-    return {"id":data["id"],"url":data.get("url","")}
+    msg.add_alternative(body,subtype="html")
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=45) as smtp:
+            smtp.login(mail_sender,mail_password)
+            refused=smtp.send_message(msg)
+            if refused: raise RuntimeError("Blogger recipient refused")
+    except Exception as e:
+        raise RuntimeError("Blogger email submission failed: "+type(e).__name__) from None
+    print("Blogger email accepted:",slug)
+    return {"transport":"email","delivery":"smtp_accepted","title":title}
 for key,value in state.items():
     if value.get("status")=="pending": print("Skipping unresolved publication to avoid duplicate:",key)
 errors=[]
@@ -101,8 +122,7 @@ for i,slug,sign,short,full in daily:
     folder=Path("output")/DAY/slug
     try:
         if os.getenv("REFRESH_EXISTING")=="true":
-            for kind in ("blog","post"):
-                if kind=="blog" and not blog_ready: continue
+            for kind in ("post",):
                 old=state.get(slug+"-"+kind,{})
                 result=old.get("result",{})
                 if old.get("status")!="submitted": continue
@@ -132,7 +152,7 @@ for i,slug,sign,short,full in daily:
             if kind=="blog" and not blog_ready: continue
             try:
                 once(slug+"-"+kind,fn)
-            except APIError as e:
+            except (APIError,RuntimeError) as e:
                 print("Publication failed:",slug,kind,str(e))
                 errors.append(slug+"-"+kind)
     except Exception as e:
@@ -155,7 +175,7 @@ try:
     if blog_ready:
         try:
             once("education-blog",lambda:blogger("education",title,body))
-        except APIError as e:
+        except (APIError,RuntimeError) as e:
             print("Education Blogger failed:",str(e))
             errors.append("education-blog")
     once("education-post",lambda:graph("POST",page+"/feed",data={"message":caption}))
