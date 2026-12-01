@@ -1,9 +1,8 @@
 """Render original reusable AI artwork; never generate forecast text."""
-import argparse, json, math, wave, subprocess, shutil
+import argparse, json, subprocess
 from datetime import date
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter, features
-import numpy as np
 
 ROOT=Path(__file__).resolve().parent
 ASSETS=ROOT/"assets"
@@ -78,49 +77,38 @@ def card(i,text,day,height,output,invite=False):
     d.text((w/2,height-110),"දිනපතා අප සමඟ එක්වන්න",font=font(31,True),fill=GOLD,anchor="mm")
     bg.convert("RGB").save(output,quality=94)
 
-def music(path,duration,variant):
-    sr=44100
-    t=np.arange(sr*duration)/sr
-    sound=np.zeros_like(t)
-    chords=[(130.81,155.56,196),(110,130.81,164.81),(116.54,146.83,174.61),(98,123.47,146.83)]
-    for j in range(4):
-        start=j*duration/4; end=(j+1)*duration/4
-        mask=(t>=start)&(t<end); u=t[mask]-start
-        env=np.sin(np.pi*u/(end-start))**0.7
-        for f in chords[(j+variant)%4]:
-            sound[mask]+=0.045*env*(np.sin(2*np.pi*f*u)+.15*np.sin(4*np.pi*f*u))
-    for k in range(duration*2):
-        start=k*.5; mask=(t>=start)&(t<start+1.5); u=t[mask]-start
-        f=[392,466.16,523.25,587.33,698.46][(k+variant)%5]
-        sound[mask]+=.025*np.sin(2*np.pi*f*u)*np.exp(-3*u)*np.minimum(u*30,1)
-    sound*=np.minimum(t/1.2,1)*np.minimum((duration-t)/1.2,1)
-    with wave.open(str(path),"wb") as wf:
-        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
-        wf.writeframes((np.clip(sound,-1,1)*32767).astype("<i2").tobytes())
+def encode_silent(frames,out):
+    manifest=out/"scenes.txt"
+    manifest.write_text("".join(f"file '{p.name}'\nduration {seconds}\n" for p,seconds in frames)+f"file '{frames[-1][0].name}'\n",encoding="utf-8")
+    duration=sum(seconds for _,seconds in frames)
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(manifest),"-vf","fps=24,format=yuv420p","-t",str(duration),"-an","-c:v","libx264","-preset","veryfast","-crf","23","-movflags","+faststart",str(out/"reel.mp4")],check=True)
 
-def render(i,text,day,out,invite=False,full=None):
+def render(i,text,day,out,invite=False,full=None,make_reel=True):
     out.mkdir(parents=True,exist_ok=True)
     card(i,text,day,1350,out/"post.jpg",invite)
     card(i,text,day,1920,out/"story.jpg",invite)
-    if full and not invite:
+    if make_reel:
+        encode_silent([(out/"story.jpg",18)],out)
+    (out/"caption.txt").write_text(full or text,encoding="utf-8")
+
+def render_all_signs(daily,day,out):
+    out.mkdir(parents=True,exist_ok=True)
+    frames=[]
+    for i,slug,sign,short,full in daily:
+        # Each sign opens with its own original zodiac artwork and large Sinhala name.
+        intro=out/f"{i:02d}-intro.jpg"
+        card(i,f"අද දින ලග්න පලාපල | {i+1}/12",day,1920,intro)
+        frames.append((intro,3))
         rows=full.splitlines()
-        sections=[rows[j:j+3] for j in range(0,len(rows),3)]
-        sections=[section for section in sections if section]
-        frames=[]
-        for j,section in enumerate(sections):
-            frame=out/f"scene-{j:02d}.jpg"
+        for j in range(0,len(rows),3):
+            section=rows[j:j+3]
+            frame=out/f"{i:02d}-{j//3:02d}.jpg"
             card(i,"\n".join(section),day,1920,frame)
-            frames.append(frame)
-        duration=8*len(frames)
-        music(out/"music.wav",duration,i)
-        manifest=out/"scenes.txt"
-        manifest.write_text("".join(f"file '{p.name}'\nduration 8\n" for p in frames)+f"file '{frames[-1].name}'\n",encoding="utf-8")
-        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(manifest),"-i",str(out/"music.wav"),"-vf","fps=30,format=yuv420p","-t",str(duration),"-c:v","libx264","-preset","fast","-c:a","aac","-b:a","128k","-movflags","+faststart",str(out/"reel.mp4")],check=True)
-        (out/"caption.txt").write_text(full,encoding="utf-8")
-        return
-    music(out/"music.wav",18,i)
-    subprocess.run(["ffmpeg","-y","-loglevel","error","-loop","1","-i",str(out/"story.jpg"),"-i",str(out/"music.wav"),"-vf","scale=2160:3840,zoompan=z='1+0.025*on/540':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30,fade=t=in:d=0.6,fade=t=out:st=17.3:d=0.7","-t","18","-c:v","libx264","-preset","fast","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart",str(out/"reel.mp4")],check=True)
-    (out/"caption.txt").write_text(("කේන්දරය සමඟ එක්වන්න" if invite else SIGNS[i]+" ලග්නය")+"\n"+day+"\n"+text,encoding="utf-8")
+            # Allow time to read actual text, including the symbolic-number note.
+            frames.append((frame,max(6,min(12,round(sum(len(x.split()) for x in section)/2.5)))))
+    if len(daily)!=12: raise ValueError("All twelve signs required")
+    encode_silent(frames,out)
+    return out/"reel.mp4"
 
 def main():
     p=argparse.ArgumentParser()
