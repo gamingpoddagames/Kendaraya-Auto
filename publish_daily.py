@@ -52,11 +52,16 @@ page=required("FB_PAGE_ID")
 base="https://graph.facebook.com/v25.0/"
 def graph(method,edge,**kw): return request(fb,method,base+edge,**kw)
 if graph("GET","me",params={"fields":"id"}).get("id")!=page: raise RuntimeError("Wrong Facebook page")
+blog_ready=False
 g=requests.Session()
-auth=request(requests.Session(),"POST","https://oauth2.googleapis.com/token",data={"client_id":required("BLOGGER_CLIENT_ID"),"client_secret":required("BLOGGER_CLIENT_SECRET"),"refresh_token":required("BLOGGER_REFRESH_TOKEN"),"grant_type":"refresh_token"})
-g.headers["Authorization"]="Bearer "+auth["access_token"]
-blog="https://www.googleapis.com/blogger/v3/blogs/"+required("BLOGGER_BLOG_ID")
-if urlparse(request(g,"GET",blog)["url"]).hostname!="kendarayasl.blogspot.com": raise RuntimeError("Wrong blog")
+try:
+    auth=request(requests.Session(),"POST","https://oauth2.googleapis.com/token",data={"client_id":required("BLOGGER_CLIENT_ID"),"client_secret":required("BLOGGER_CLIENT_SECRET"),"refresh_token":required("BLOGGER_REFRESH_TOKEN"),"grant_type":"refresh_token"})
+    g.headers["Authorization"]="Bearer "+auth["access_token"]
+    blog="https://www.googleapis.com/blogger/v3/blogs/"+required("BLOGGER_BLOG_ID")
+    if urlparse(request(g,"GET",blog)["url"]).hostname!="kendarayasl.blogspot.com": raise RuntimeError("Wrong blog")
+    blog_ready=True
+except Exception as e:
+    print("::warning::Blogger unavailable: "+str(e)+"; Facebook publishing will continue. Renew Blogger OAuth credentials if invalid_grant.")
 def once(key,fn):
     if key in state:
         print("Already recorded:",key)
@@ -97,6 +102,7 @@ for i,slug,sign,short,full in daily:
     try:
         if os.getenv("REFRESH_EXISTING")=="true":
             for kind in ("blog","post"):
+                if kind=="blog" and not blog_ready: continue
                 old=state.get(slug+"-"+kind,{})
                 result=old.get("result",{})
                 if old.get("status")!="submitted": continue
@@ -123,7 +129,12 @@ for i,slug,sign,short,full in daily:
             ("blog",lambda:blogger(slug,sign,full)),
             ("post",lambda:photo(folder/"post.jpg",caption,True)),
             ("story",lambda:story(folder/"story.jpg"))]:
-            once(slug+"-"+kind,fn)
+            if kind=="blog" and not blog_ready: continue
+            try:
+                once(slug+"-"+kind,fn)
+            except APIError as e:
+                print("Publication failed:",slug,kind,str(e))
+                errors.append(slug+"-"+kind)
     except Exception as e:
         print(slug,type(e).__name__,str(e))
         errors.append(slug)
@@ -141,9 +152,15 @@ except Exception as e:
 try:
     title,body=lesson(DAY)
     caption=title+"\n\n"+body+"\n#කේන්දරය #ජ්‍යොතිෂදැනුම @highlight"
-    once("education-blog",lambda:blogger("education",title,body))
+    if blog_ready:
+        try:
+            once("education-blog",lambda:blogger("education",title,body))
+        except APIError as e:
+            print("Education Blogger failed:",str(e))
+            errors.append("education-blog")
     once("education-post",lambda:graph("POST",page+"/feed",data={"message":caption}))
 except Exception as e:
     print("Education publication:",type(e).__name__,str(e))
     errors.append("education")
+if not blog_ready: print("::warning::Blogger publication skipped; Facebook results recorded separately.")
 if errors: sys.exit(1)
