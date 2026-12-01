@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 import requests
 from daily_reflections import items
-from render_media import render
+from render_media import render, render_all_signs
 from astrology_education import lesson
 
 DAY=datetime.now(ZoneInfo("Asia/Colombo")).date().isoformat()
@@ -90,26 +90,13 @@ def blogger(slug,sign,full,existing_id=None):
 for key,value in state.items():
     if value.get("status")=="pending": print("Skipping unresolved publication to avoid duplicate:",key)
 errors=[]
-for i,slug,sign,short,full in items(DAY):
+daily=list(items(DAY))
+for i,slug,sign,short,full in daily:
     caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය කුමක්ද? #කේන්දරය @highlight"
     folder=Path("output")/DAY/slug
     try:
-        if os.getenv("PUBLISH_UPDATED_SAMPLE")=="true" and slug=="aries":
-            keys=[slug+"-new-format-v1-"+kind for kind in ("post","reel","story")]
-            if any(k not in state for k in keys):
-                render(i,short,DAY,folder,full=full)
-                sample_caption="අද මේෂ ලග්නය — වැඩි විස්තර සහිත විශේෂ පලාපල\n\n"+caption
-                for key,fn in zip(keys,(
-                    lambda:photo(folder/"post.jpg",sample_caption,True),
-                    lambda:reel(folder/"reel.mp4",sample_caption),
-                    lambda:story(folder/"story.jpg"))):
-                    try:
-                        once(key,fn)
-                    except APIError as e:
-                        print("Updated sample publication failed:",key,str(e))
-                        errors.append(key)
         if os.getenv("REFRESH_EXISTING")=="true":
-            for kind in ("blog","post","reel"):
+            for kind in ("blog","post"):
                 old=state.get(slug+"-"+kind,{})
                 result=old.get("result",{})
                 if old.get("status")!="submitted": continue
@@ -130,18 +117,27 @@ for i,slug,sign,short,full in items(DAY):
                     else:
                         print("Refresh failed:",slug,kind,str(e))
                         errors.append(slug+"-"+kind)
-        if not all(slug+"-"+x in state for x in ("post","reel","story")):
-            render(i,short,DAY,folder,full=full)
+        if not all(slug+"-"+x in state for x in ("post","story")):
+            render(i,short,DAY,folder,full=full,make_reel=False)
         for kind,fn in [
             ("blog",lambda:blogger(slug,sign,full)),
             ("post",lambda:photo(folder/"post.jpg",caption,True)),
-            ("reel",lambda:reel(folder/"reel.mp4",caption)),
             ("story",lambda:story(folder/"story.jpg"))]:
             once(slug+"-"+kind,fn)
     except Exception as e:
         print(slug,type(e).__name__,str(e))
         errors.append(slug)
         if isinstance(e,subprocess.CalledProcessError): raise
+try:
+    key="all-signs-silent-reel-v1"
+    if key not in state:
+        path=render_all_signs(daily,DAY,Path("output")/DAY/"all-signs")
+        caption="අද දින ලග්න 12ම | "+DAY+"\nඔබේ ලග්නය අනුව දෛනික ජ්‍යොතිෂ විස්තර.\n#කේන්දරය #ලග්නපලාපල #ජ්‍යොතිෂය #Kendaraya @highlight"
+        once(key,lambda:reel(path,caption))
+except Exception as e:
+    print("Combined reel:",type(e).__name__,str(e))
+    errors.append("all-signs-reel")
+    if isinstance(e,subprocess.CalledProcessError): raise
 try:
     title,body=lesson(DAY)
     caption=title+"\n\n"+body+"\n#කේන්දරය #ජ්‍යොතිෂදැනුම @highlight"
