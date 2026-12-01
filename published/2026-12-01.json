@@ -654,6 +654,11 @@
     }
   },
   "all-signs-silent-reel-v1": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "message": "Video is Processing. To check the status of the video, please follow the instructions listed at https://developers.facebook.com/docs/video-api/guides/reels-publishing#get-the-upload-status.",
+      "post_id": "122100921267565095"
+    }
   }
 }
