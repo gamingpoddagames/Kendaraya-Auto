@@ -35,12 +35,16 @@ def matched(t,a):
     if a.isascii():return bool(re.search(r"(?<![a-z])"+re.escape(a)+r"(?![a-z])",t))
     return a in t
 def signs(t):return [i for i,aliases in enumerate(ALIASES) if any(matched(t,a) for a in aliases)]
+PERSONAL=("මගේ කේන්දර","මගේ හඳහන","මගේ අනාගත","මගේ ලග්නය දන්නේ","පුද්ගලික","පෞද්ගලික","ජන්ම පත්‍ර","මං ගැන","මම ගැන","මා ගැන","මගේ විස්තර","mage kendare","mage hadahana","mage gana","man gana","personal reading","birth chart","personal horoscope")
+def personal(t):return any(matched(t,k) for k in PERSONAL)
+PRIVATE_REPLY="ඔබට ගැළපෙන සාම්ප්‍රදායික ජන්ම කේන්දර විස්තරයක් සඳහා https://m.me/1483976658129355 හරහා Message එකක් එවන්න. කැමති නම් උපන් දිනය, නිවැරදි උපන් වේලාව (පෙ.ව./ප.ව.), උපන් නගරය සහ දැනගැනීමට අවශ්‍ය කරුණ පෞද්ගලිකව සඳහන් කරන්න. නම, හැඳුනුම්පත් අංකය, දුරකථන අංකය හෝ ලිපිනය අවශ්‍ය නැත. පොදු comments වල උපන් තොරතුරු පළ නොකරන්න."
 def answer(message,parent,daily):
     t=normalize(message)
     if not t.strip():return None
+    if personal(t): return PRIVATE_REPLY
     # Do not solicit or echo private birth details or provide personal medical predictions.
     if re.search(r"\b(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b",t):
-        return "පෞද්ගලික උපන් තොරතුරු පොදු comments වල පළ නොකරන්න. ඔබේ ලග්නය සඳහන් කළොත් පොදු දෛනික ගෝචර විස්තර ලබාදිය හැක."
+        return PRIVATE_REPLY
     own=signs(t)
     topics=[label for words,label in TOPICS if any(matched(t,x) for x in words)]
     general=any(matched(t,x) for x in ("පලාපල","පලපල","ලග්න","lagna","lagana","palapala","horoscope"))
@@ -110,7 +114,7 @@ def main():
             if not msg:
                 stats["unmatched"]+=1
                 continue
-            if not author and not (signs(normalize(original)) or any(matched(normalize(original),k) for words,_ in TOPICS for k in words) or any(matched(normalize(original),k) for words,_ in LESSON_KEYS for k in words)):
+            if not author and not (personal(normalize(original)) or msg==PRIVATE_REPLY or signs(normalize(original)) or any(matched(normalize(original),k) for words,_ in TOPICS for k in words) or any(matched(normalize(original),k) for words,_ in LESSON_KEYS for k in words)):
                 continue
             replied=False
             for reply in pages(comment["id"]+"/comments",{"fields":"id,from,message","limit":50},5):
