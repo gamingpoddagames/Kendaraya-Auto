@@ -25,10 +25,10 @@ TOPICS=[
 (("පවුල","නිවස","family","pawula"),"පවුල"),
 (("සෞඛ්‍ය","සෞඛ්ය","health","සනීප"),"සෞඛ්‍ය හා මනස"),
 (("අධ්‍යාපන","education","exam"),"අධ්‍යාපනය හා ගනුදෙනු"),
-(("ලොතරැයි","lottery","lotharai"),"විනෝදාත්මක අංක"),
+(("ලොතරැයි","lottery","lotharai"),"ලොතරැයි වාසනා අංක"),
 (("අංක","number","anka"),"සුබ අංක"),
 (("වර්ණ","පාට","color","colour","pata"),"වාසනාවන්ත වර්ණය"),
-(("වේලාව","වෙලාව","time","welawa"),"දවසේ යෝජිත වේලාව")]
+(("වේලාව","වෙලාව","time","welawa"),"වාසිදායක වෙලාව")]
 LESSON_KEYS=[(("ලග්නය කියන්නේ","what is lagna"),0),(("ධන යෝග","ධනයෝග","dhana yoga"),1),(("ග්‍රහ අපල","graha apala"),2),(("නැකත","නැකත්","nakath"),3),(("හතරවැනි භාව","4th house"),4),(("හත්වැනි භාව","7th house"),5),(("ගෝචරය කියන්නේ","ජන්ම කේන්දරය","transit"),6)]
 def normalize(t):return unicodedata.normalize("NFC",t).casefold()
 def matched(t,a):
