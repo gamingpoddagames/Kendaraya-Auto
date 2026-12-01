@@ -25,10 +25,10 @@ TOPICS=[
 (("පවුල","නිවස","family","pawula"),"පවුල"),
 (("සෞඛ්‍ය","සෞඛ්ය","health","සනීප"),"සෞඛ්‍ය හා මනස"),
 (("අධ්‍යාපන","education","exam"),"අධ්‍යාපනය හා ගනුදෙනු"),
-(("ලොතරැයි","lottery","lotharai"),"ලොතරැයි වාසනා අංක"),
+(("ලොතරැයි","lottery","lotharai"),"විනෝදාත්මක අංක"),
 (("අංක","number","anka"),"සුබ අංක"),
 (("වර්ණ","පාට","color","colour","pata"),"වාසනාවන්ත වර්ණය"),
-(("වේලාව","වෙලාව","time","welawa"),"වාසිදායක වෙලාව")]
+(("වේලාව","වෙලාව","time","welawa"),"දවසේ යෝජිත වේලාව")]
 LESSON_KEYS=[(("ලග්නය කියන්නේ","what is lagna"),0),(("ධන යෝග","ධනයෝග","dhana yoga"),1),(("ග්‍රහ අපල","graha apala"),2),(("නැකත","නැකත්","nakath"),3),(("හතරවැනි භාව","4th house"),4),(("හත්වැනි භාව","7th house"),5),(("ගෝචරය කියන්නේ","ජන්ම කේන්දරය","transit"),6)]
 def normalize(t):return unicodedata.normalize("NFC",t).casefold()
 def matched(t,a):
@@ -37,7 +37,7 @@ def matched(t,a):
 def signs(t):return [i for i,aliases in enumerate(ALIASES) if any(matched(t,a) for a in aliases)]
 PERSONAL=("මගේ කේන්දර","මගේ හඳහන","මගේ අනාගත","මගේ ලග්නය දන්නේ","පුද්ගලික","පෞද්ගලික","ජන්ම පත්‍ර","මං ගැන","මම ගැන","මා ගැන","මගේ විස්තර","mage kendare","mage hadahana","mage gana","man gana","personal reading","birth chart","personal horoscope")
 def personal(t):return any(matched(t,k) for k in PERSONAL)
-PRIVATE_REPLY="ඔබට ගැළපෙන සාම්ප්‍රදායික ජන්ම කේන්දර විස්තරයක් සඳහා https://m.me/1483976658129355 හරහා Message එකක් එවන්න. කැමති නම් උපන් දිනය, නිවැරදි උපන් වේලාව (පෙ.ව./ප.ව.), උපන් නගරය සහ දැනගැනීමට අවශ්‍ය කරුණ පෞද්ගලිකව සඳහන් කරන්න. නම, හැඳුනුම්පත් අංකය, දුරකථන අංකය හෝ ලිපිනය අවශ්‍ය නැත. පොදු comments වල උපන් තොරතුරු පළ නොකරන්න."
+PRIVATE_REPLY="ඔබට ගැළපෙන ජන්ම කේන්දර විස්තරයක් සඳහා https://m.me/1483976658129355 හරහා Message එකක් එවන්න. කැමති නම් උපන් දිනය, නිවැරදි උපන් වේලාව (පෙ.ව./ප.ව.), උපන් නගරය සහ දැනගැනීමට අවශ්‍ය කරුණ පෞද්ගලිකව සඳහන් කරන්න. නම, හැඳුනුම්පත් අංකය, දුරකථන අංකය හෝ ලිපිනය අවශ්‍ය නැත. පොදු comments වල උපන් තොරතුරු පළ නොකරන්න."
 def answer(message,parent,daily):
     t=normalize(message)
     if not t.strip():return None
@@ -59,9 +59,6 @@ def answer(message,parent,daily):
     lines=full.splitlines()
     selected=[line for line in lines if any(line.startswith(label) for label in topics)]
     if not selected:selected=lines
-    if any("ලොතරැයි" in line or "වාසිදායක වෙලාව" in line or "සුබ අංක" in line for line in selected):
-        note="වාසනා අංක සහ වේලාව සංකේතාත්මකයි; ලොතරැයි දිනුම් අනාවැකි නොවේ."
-        if note not in selected:selected.append(note)
     return sign+" ලග්නය — අද දවස\n"+"\n".join(selected)
 def main():
     page=os.environ["FB_PAGE_ID"].strip()
