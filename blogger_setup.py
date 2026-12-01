@@ -1,5 +1,6 @@
 """Run locally with a Google Desktop OAuth client JSON and authenticated gh."""
 import argparse, json, subprocess
+from urllib.parse import urlparse
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import AuthorizedSession
 
@@ -20,17 +21,15 @@ response.raise_for_status()
 blogs=response.json().get("items",[])
 if not blogs:
     raise SystemExit("No blogs found for the authorized Google account.")
-for i,b in enumerate(blogs,1):
-    print(i,b["name"],b["url"])
-index=int(input("Select the Kendaraya blog number: "))-1
-if not 0<=index<len(blogs):
-    raise SystemExit("Invalid selection")
-blog=blogs[index]
-if input("Confirm selected blog "+blog["url"]+" (yes/no): ").strip().lower()!="yes":
-    raise SystemExit("Cancelled")
+matches=[b for b in blogs if urlparse(b.get("url","")).hostname=="kendarayasl.blogspot.com"]
+if len(matches)!=1:
+    raise SystemExit("Authorize the Google account that owns kendarayasl.blogspot.com.")
+blog=matches[0]
 values={"BLOGGER_BLOG_ID":blog["id"],"BLOGGER_CLIENT_ID":creds.client_id,"BLOGGER_CLIENT_SECRET":creds.client_secret,"BLOGGER_REFRESH_TOKEN":creds.refresh_token}
 if not all(values.values()):
     raise SystemExit("Missing OAuth credential; no secrets saved")
 for name,value in values.items():
     subprocess.run(["gh","secret","set",name,"--repo",repo],input=value.encode(),check=True)
-print("Blogger credentials saved to GitHub Actions secrets; publishing is a separate step.")
+print("Blogger credentials saved securely for "+blog["url"])
+subprocess.run(["gh","workflow","run","daily.yml","--repo",repo],check=True)
+print("Daily publication workflow requested.")
