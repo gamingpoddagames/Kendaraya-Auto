@@ -114,7 +114,7 @@ def items(day):
         numbers=", ".join(f"{n:02d}" for n in sorted(rng.sample(range(1,50),4)))
         hour=next(j for j in range(7) if (rulers[weekday]+j)%7==sign_rulers[i])
         time=f"{6+hour:02d}:00 – {7+hour:02d}:00"
-        rows=[("අද දවසේ තත්ත්වය",daytext),("ආදරය",love),("රැකියාව හා ව්‍යාපාර",work),("මුදල්",money),("පවුල",FAMILY[home_house]),("අධ්‍යාපනය හා ගනුදෙනු",WORK[study_house]),("සෞඛ්‍ය හා මනස",HEALTH[health_house]),("කරන්න හොඳ දේ",WORK[asc_house]),("නොකර සිටිය යුතු දේ",bad),("සුබ අංක",str(NUMBERS[i])),("විනෝදාත්මක අංක",numbers),("වාසනාවන්ත වර්ණය",COLORS[i]),("දවසේ යෝජිත වේලාව",time)]
-        short="\n".join(["අද: "+outlook+" | "+HOUSE_TOPICS[moon],"ආදරය: "+HOUSE_TOPICS[love_house],"රැකියාව: "+HOUSE_TOPICS[work_house],"මුදල්: "+HOUSE_TOPICS[wealth_house],"සුබ අංක: "+str(NUMBERS[i])+" | වර්ණය: "+COLORS[i],"විනෝදාත්මක අංක: "+numbers,"දවසේ යෝජිත වේලාව: "+time])
+        rows=[("අද දවසේ තත්ත්වය",daytext),("ආදරය",love),("රැකියාව හා ව්‍යාපාර",work),("මුදල්",money),("පවුල",FAMILY[home_house]),("අධ්‍යාපනය හා ගනුදෙනු",WORK[study_house]),("සෞඛ්‍ය හා මනස",HEALTH[health_house]),("කරන්න හොඳ දේ",WORK[asc_house]),("නොකර සිටිය යුතු දේ",bad),("සුබ අංක",str(NUMBERS[i])),("ලොතරැයි වාසනා අංක",numbers),("වාසනාවන්ත වර්ණය",COLORS[i]),("වාසිදායක වෙලාව",time)]
+        short="\n".join(["අද: "+outlook+" | "+HOUSE_TOPICS[moon],"ආදරය: "+HOUSE_TOPICS[love_house],"රැකියාව: "+HOUSE_TOPICS[work_house],"මුදල්: "+HOUSE_TOPICS[wealth_house],"සුබ අංක: "+str(NUMBERS[i])+" | වර්ණය: "+COLORS[i],"ලොතරැයි වාසනා අංක: "+numbers,"වාසිදායක වෙලාව: "+time])
         full="\n".join(k+": "+v for k,v in rows)
         yield i,SLUGS[i],sign,short,full
