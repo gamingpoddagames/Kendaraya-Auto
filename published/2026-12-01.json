@@ -662,6 +662,10 @@
     }
   },
   "house-lords-sample-post-v1": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122100986661565095",
+      "post_id": "1483976658129355_122100986721565095"
+    }
   }
 }
