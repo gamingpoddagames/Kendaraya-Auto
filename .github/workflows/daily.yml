@@ -27,15 +27,14 @@ jobs:
           python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests pyswisseph==2.10.3.2
           git config user.name "Kendaraya automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Publish Facebook content independently of Blogger OAuth
+      - name: Publish Facebook and Blogger using email transport
         env:
           REFRESH_EXISTING: ${{ github.event_name != 'schedule' }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
-          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
-          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
-          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
-          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          BLOGGER_POST_EMAIL: ${{ secrets.BLOGGER_POST_EMAIL }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python publish_daily.py
       - uses: actions/upload-artifact@v4
         if: always()
