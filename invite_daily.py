@@ -1,4 +1,6 @@
-import os,sys
+import os,sys,json
+from pathlib import Path
+from urllib.parse import urlparse
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import requests
@@ -27,6 +29,55 @@ def main():
     if call("GET","me",params={"fields":"id"}).get("id")!=page: raise SystemExit("Wrong page")
     title,body=COPY[slot]
     message=f"{title}\n\n{body}\n\nකේන්දරය පිටුව Follow කරන්න.\n{now.date().isoformat()}\n\n{TAGS}"
+    if slot==1:
+        from render_media import card,encode_silent
+        folder=Path("output/personal-invitation")
+        folder.mkdir(parents=True,exist_ok=True)
+        day=now.date().isoformat()
+        card(4,"ඔබේම කේන්දරය ගැන දැනගන්න කැමතිද?\nමගේ කේන්දරය කියලා Comment කරන්න.\nඋපන් තොරතුරු Messenger හරහා පමණක් එවන්න.",day,1350,folder/"post.jpg",True)
+        frames=[]
+        for j,(i,words) in enumerate([(0,"ඔබේම කේන්දරය ගැන දැනගන්න කැමතිද?"),(6,"ආදරය • විවාහය • රැකියාව\nසාම්ප්‍රදායික ජ්‍යොතිෂ විග්‍රහයක් ඉල්ලන්න."),(11,"මගේ කේන්දරය කියලා Comment කරන්න.\nඋපන් දිනය, වේලාව සහ නගරය Messenger හරහා පමණක් එවන්න."),(4,"කේන්දරය පිටුව Follow කරන්න.\nමෙය නිශ්චිත අනාගත අනාවැකියක් නොවේ.")]):
+            frame=folder/f"scene-{j}.jpg"
+            card(i,words,day,1920,frame,True)
+            frames.append((frame,6))
+        encode_silent(frames,folder)
+        # Check each format separately so a text invitation does not suppress the image/reel.
+        for kind in ("image","reel"):
+            marker="කේන්දරය | "+("ආරාධනා ඡායාරූපය" if kind=="image" else "ආරාධනා වීඩියෝව")+" | "+day
+            caption=marker+"\n\n"+message
+            cursor=None
+            found=False
+            while True:
+                params={"fields":"id,message","limit":100,"since":int(now.replace(hour=0,minute=0,second=0,microsecond=0).timestamp())}
+                if cursor:params["after"]=cursor
+                data=call("GET",page+"/posts",params=params)
+                if any(marker in x.get("message","") for x in data.get("data",[])):
+                    found=True
+                    break
+                paging=data.get("paging",{})
+                if not paging.get("next"):break
+                nxt=paging.get("cursors",{}).get("after")
+                if not nxt or nxt==cursor:raise SystemExit("Duplicate check incomplete")
+                cursor=nxt
+            if found:
+                print("Invitation already visible:",kind)
+                continue
+            if kind=="image":
+                with (folder/"post.jpg").open("rb") as file:
+                    result=call("POST",page+"/photos",data={"caption":caption,"published":"true"},files={"source":file})
+                if not result.get("id"):raise SystemExit("Missing photo ID")
+                print("Invitation image submitted:",result.get("post_id",result["id"]))
+            else:
+                obj=call("POST",page+"/video_reels",data={"upload_phase":"start"})
+                url=obj["upload_url"]
+                if urlparse(url).hostname!="rupload.facebook.com":raise SystemExit("Unexpected upload host")
+                with (folder/"reel.mp4").open("rb") as file:
+                    r=requests.post(url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str((folder/"reel.mp4").stat().st_size),"Content-Type":"application/octet-stream"},data=file,timeout=180)
+                if not r.ok:raise SystemExit("Reel upload HTTP "+str(r.status_code))
+                result=call("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
+                if not result.get("success"):raise SystemExit("Reel finish not accepted")
+                print("Invitation reel submitted:",obj["video_id"])
+        return
     after=None
     midnight=now.replace(hour=0,minute=0,second=0,microsecond=0)
     while True:
