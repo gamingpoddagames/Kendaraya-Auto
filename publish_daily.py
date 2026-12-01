@@ -120,12 +120,12 @@ daily=list(items(DAY))
 if os.getenv("PUBLISH_NEW_METHOD_SAMPLE")=="true":
     i,slug,sign,short,full=daily[0]
     folder=Path("output")/DAY/"new-method-sample"
-    key="house-lords-sample-post-v1"
+    key="house-lords-sample-post-v2"
     if key not in state:
         render(i,short,DAY,folder,full=full,make_reel=False)
         caption=sign+" ලග්නය | "+DAY+"\n"+full+"\nඔබේ ලග්නය Comment කරන්න. #කේන්දරය #ලග්නපලාපල #ජ්‍යොතිෂය @highlight"
         once(key,lambda:photo(folder/"post.jpg",caption,True))
-    key="house-lords-all-signs-reel-v1"
+    key="house-lords-all-signs-reel-v2"
     if key not in state:
         path=render_all_signs(daily,DAY,Path("output")/DAY/"new-method-all-signs")
         caption="අද දින ලග්න 12ම | "+DAY+"\nලග්නාධිපති හා භාවාධිපති ගෝචර අනුව අද දවසේ විස්තර.\n#කේන්දරය #ලග්නපලාපල #ජ්‍යොතිෂය @highlight"
