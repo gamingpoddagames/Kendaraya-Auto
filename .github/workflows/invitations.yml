@@ -14,16 +14,26 @@ concurrency:
 jobs:
   invite:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install requests
-      - name: Publish one invitation
+      - name: Install invitation media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0
+          python -m pip install requests 'Pillow>=10,<13'
+      - name: Publish invitation image and silent reel when personal slot
         env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           INVITE_SLOT: ${{ github.event_name == 'push' && '1' || '' }}
         run: python invite_daily.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: personal-invitation-media
+          path: output/personal-invitation/
+          if-no-files-found: ignore
