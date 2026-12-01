@@ -128,7 +128,7 @@ if os.getenv("PUBLISH_NEW_METHOD_SAMPLE")=="true":
     key="house-lords-all-signs-reel-v1"
     if key not in state:
         path=render_all_signs(daily,DAY,Path("output")/DAY/"new-method-all-signs")
-        caption="අද දින ලග්න 12ම | "+DAY+"\nලග්නාධිපති හා භාවාධිපති ගෝචර අනුව සාම්ප්‍රදායික විග්‍රහය.\n#කේන්දරය #ලග්නපලාපල #ජ්‍යොතිෂය @highlight"
+        caption="අද දින ලග්න 12ම | "+DAY+"\nලග්නාධිපති හා භාවාධිපති ගෝචර අනුව අද දවසේ විස්තර.\n#කේන්දරය #ලග්නපලාපල #ජ්‍යොතිෂය @highlight"
         once(key,lambda:reel(path,caption))
     sys.exit(0)
 for i,slug,sign,short,full in daily:
