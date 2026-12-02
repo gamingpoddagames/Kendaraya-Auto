@@ -126,6 +126,10 @@
     }
   },
   "capricorn-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122101975683565095",
+      "post_id": "1483976658129355_122101975731565095"
+    }
   }
 }
