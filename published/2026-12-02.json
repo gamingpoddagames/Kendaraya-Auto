@@ -1,5 +1,9 @@
 {
   "aries-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122101972473565095",
+      "post_id": "1483976658129355_122101972497565095"
+    }
   }
 }
