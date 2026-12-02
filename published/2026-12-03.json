@@ -112,6 +112,10 @@
     }
   },
   "sagittarius-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122102658669565095",
+      "post_id": "1483976658129355_122102658693565095"
+    }
   }
 }
