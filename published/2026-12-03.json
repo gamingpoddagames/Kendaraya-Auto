@@ -98,6 +98,10 @@
     }
   },
   "scorpio-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122102658417565095",
+      "post_id": "1483976658129355_122102658453565095"
+    }
   }
 }
