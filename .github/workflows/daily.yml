@@ -6,6 +6,8 @@ on:
       - .github/workflows/daily.yml
   schedule:
     - cron: '30 0 * * *'
+    - cron: '17 5 * * *'
+    - cron: '23 12 * * *'
 permissions:
   contents: write
 concurrency:
@@ -27,10 +29,10 @@ jobs:
           python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests pyswisseph==2.10.3.2
           git config user.name "Kendaraya automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Publish corrected horoscope photo and silent all-sign reel on configuration push
+      - name: Publish daily content with duplicate protection
         env:
-          PUBLISH_NEW_METHOD_SAMPLE: ${{ github.event_name == 'push' }}
-          REFRESH_EXISTING: ${{ github.event_name != 'schedule' }}
+          PUBLISH_NEW_METHOD_SAMPLE: 'false'
+          REFRESH_EXISTING: 'false'
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           BLOGGER_POST_EMAIL: ${{ secrets.BLOGGER_POST_EMAIL }}
