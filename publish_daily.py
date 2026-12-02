@@ -197,4 +197,22 @@ except Exception as e:
     print("Education publication:",type(e).__name__,str(e))
     errors.append("education")
 if not blog_ready: print("::warning::Blogger publication skipped; Facebook results recorded separately.")
+
+try:
+    from astrology import positions
+    from daily_reflections import SIGNS
+    p=positions(DAY)
+    nakshatras="අස්විද බෙරණ කැති රෙහෙණ මුවසිරස අද පුනාවස පුෂ අස්ලිස මා පුවපල් උත්‍රපල් හත සිත සා විසා අනුර දෙට මුල පුවසල උත්‍රසල සුවණ දෙනට සියාවස පුවපුටුප උත්‍රපුටුප රේවතී".split()
+    moon=p["චන්ද්‍ර"]
+    nak=nakshatras[int(moon*27/360)]
+    placements=", ".join(n+" "+SIGNS[int(v//30)]+" "+format(v%30,".1f")+"°" for n,v in p.items())
+    title="ශ්‍රී ලංකාව සහ ලෝකය | දෛනික ග්‍රහ ගෝචර විග්‍රහය"
+    body=(DAY+" | පෙ.ව. 6.00\nචන්ද්‍ර නැකත: "+nak+"\n"+placements+"\n\nජ්‍යොතිෂ විග්‍රහය: රවි හා ශනි සම්බන්ධයෙන් රාජ්‍ය පාලනය සහ වගකීම්ද, බුධ හා ගුරු සම්බන්ධයෙන් වෙළෙඳාම, අධ්‍යාපනය හා ජාත්‍යන්තර සබඳතාද විමසීම සම්ප්‍රදායකි. මෙම ග්‍රහ දත්ත මගින් යුද්ධ, ආපදා හෝ ආර්ථික ප්‍රතිඵල නිශ්චිතව පුරෝකථනය කළ නොහැක. සැබෑ සිදුවීම් සඳහා තහවුරු කළ පුවත් හා නිල නිවේදන බලන්න.")
+    once("world-transit-post-v1",lambda:graph("POST",page+"/feed",data={"message":title+"\n\n"+body+"\n#කේන්දරය #ග්‍රහගෝචර"}))
+    if blog_ready:
+        once("world-transit-blog-v1",lambda:blogger("education",title,body))
+except Exception as e:
+    print("World transit:",type(e).__name__,str(e))
+    errors.append("world-transit")
+
 if errors: sys.exit(1)
