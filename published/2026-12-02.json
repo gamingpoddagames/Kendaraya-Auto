@@ -28,6 +28,10 @@
     }
   },
   "gemini-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122101973007565095",
+      "post_id": "1483976658129355_122101973049565095"
+    }
   }
 }
