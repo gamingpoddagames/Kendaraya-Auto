@@ -77,6 +77,10 @@
     }
   },
   "virgo-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "985692084298581"
+    }
   }
 }
