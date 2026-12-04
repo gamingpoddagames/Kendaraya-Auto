@@ -206,11 +206,65 @@ try:
     moon=p["චන්ද්‍ර"]
     nak=nakshatras[int(moon*27/360)]
     placements=", ".join(n+" "+SIGNS[int(v//30)]+" "+format(v%30,".1f")+"°" for n,v in p.items())
-    title="ශ්‍රී ලංකාව සහ ලෝකය | දෛනික ග්‍රහ ගෝචර විග්‍රහය"
-    body=(DAY+" | පෙ.ව. 6.00\nචන්ද්‍ර නැකත: "+nak+"\n"+placements+"\n\nජ්‍යොතිෂ විග්‍රහය: රවි හා ශනි සම්බන්ධයෙන් රාජ්‍ය පාලනය සහ වගකීම්ද, බුධ හා ගුරු සම්බන්ධයෙන් වෙළෙඳාම, අධ්‍යාපනය හා ජාත්‍යන්තර සබඳතාද විමසීම සම්ප්‍රදායකි. මෙම ග්‍රහ දත්ත මගින් යුද්ධ, ආපදා හෝ ආර්ථික ප්‍රතිඵල නිශ්චිතව පුරෝකථනය කළ නොහැක. සැබෑ සිදුවීම් සඳහා තහවුරු කළ පුවත් හා නිල නිවේදන බලන්න.")
-    once("world-transit-post-v1",lambda:graph("POST",page+"/feed",data={"message":title+"\n\n"+body+"\n#කේන්දරය #ග්‍රහගෝචර"}))
-    if blog_ready:
-        once("world-transit-blog-v1",lambda:blogger("education",title,body))
+    from datetime import timedelta
+    # Traditional sign-based conjunction and opposition, ranked by degree distance.
+    # Forecasts are dated hypotheses, not assertions that an event has happened.
+    def angular_distance(a,b):
+        return abs((a-b+180)%360-180)
+    def nearest_aspect(anchor, others):
+        candidates=[]
+        for other in others:
+            separation=(int(p[other]//30)-int(p[anchor]//30))%12
+            if separation in (0,6):
+                angle=0 if separation==0 else 180
+                candidates.append((abs(angular_distance(p[anchor],p[other])-angle),other,angle))
+        return min(candidates) if candidates else None
+    names=("රවි","කුජ","බුධ","ගුරු","ශුක්‍ර","ශනි")
+    local_events={
+        "රවි":"රාජ්‍ය ආයතනයක සේවා සැපයීමේ නව ක්‍රමවේදයක් නිල වශයෙන් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "කුජ":"පොදු ක්‍රීඩා තරගාවලියකට අදාළ නව දින නියමයක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "බුධ":"අධ්‍යාපන ආයතනයක විභාග හෝ පාඨමාලා සඳහා නව කාලසටහනක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "ගුරු":"ශිෂ්‍යත්ව හෝ වෘත්තීය පුහුණු වැඩසටහනකට නව අයදුම්පත් කැඳවීමක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "ශුක්‍ර":"ජාතික මට්ටමේ කලා හෝ සංස්කෘතික උත්සවයක වැඩසටහන් කාලසටහනක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "ශනි":"රාජ්‍ය ආයතනයක් මහජන සේවාවකට අදාළ නව කාර්ය පටිපාටියක් හෝ සේවා වේලාවක් නිල වශයෙන් ප්‍රකාශයට පත් කිරීමට ඉඩ ඇත."
+    }
+    global_events={
+        "රවි":"රටවල් දෙකක් අතර නිල රාජ්‍ය මට්ටමේ සහයෝගිතා හමුවක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "කුජ":"ජාත්‍යන්තර ක්‍රීඩා තරගාවලියක තරග කාලසටහනක් වෙනස් කිරීමට ඉඩ ඇත.",
+        "බුධ":"ජාත්‍යන්තර තාක්ෂණික හෝ අධ්‍යාපන හවුල්කාරිත්වයක් නිල වශයෙන් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "ගුරු":"රටවල් දෙකක් අතර අධ්‍යාපන හෝ පර්යේෂණ සහයෝගිතා ගිවිසුමක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "ශුක්‍ර":"ජාත්‍යන්තර කලා හෝ සංස්කෘතික උත්සවයක නව වැඩසටහනක් ප්‍රකාශයට පත්වීමට ඉඩ ඇත.",
+        "ශනි":"ජාත්‍යන්තර ආයතනයක් සිය ක්‍රියාකාරී කාලසටහනක් සංශෝධනය කිරීමට ඉඩ ඇත."
+    }
+    def reason(anchor,aspect):
+        orb,other,angle=aspect
+        label="එකම රාශියේ පිහිටීම" if angle==0 else "සප්තම රාශි සම්බන්ධය"
+        return anchor+" හා "+other+" — "+label+" (අංශක පරතරය "+format(orb,".1f")+"°)."
+    local=nearest_aspect("චන්ද්‍ර",names)
+    world_candidates=[]
+    for i,anchor in enumerate(names):
+        aspect=nearest_aspect(anchor,names[i+1:])
+        if aspect:
+            world_candidates.append((aspect[0],anchor,aspect))
+    world=min(world_candidates) if world_candidates else None
+    deadline=(datetime.fromisoformat(DAY)+timedelta(days=7)).date().isoformat()
+    title="ශ්‍රී ලංකාව සහ ලෝකය | දෛනික ජ්‍යොතිෂ අනාවැකි"
+    body=DAY+" | පෙ.ව. 6.00\nචන්ද්‍ර නැකත: "+nak+"\n"+placements+"\n\n"
+    sections=[]
+    if local:
+        sections.append("ශ්‍රී ලංකාව\nග්‍රහ පදනම: "+reason("චන්ද්‍ර",local)+"\nඅනාවැකිය: "+local_events[local[1]])
+    if world:
+        _,anchor,aspect=world
+        sections.append("ලෝකය\nග්‍රහ පදනම: "+reason(anchor,aspect)+"\nඅනාවැකිය: "+global_events[aspect[1]])
+    if not sections:
+        print("No conjunction or opposition by sign; world forecast skipped.")
+    else:
+        body+="\n\n".join(sections)+"\n\nඅනාවැකි කාලසීමාව: "+DAY+" සිට "+deadline+" දක්වා.\nපරීක්ෂාව: මෙම කාලය තුළ අදාළ නිල නිවේදනයක් පළවී තිබේද යන්න සසඳන්න."
+
+    if sections:
+        once("world-transit-post-v1",lambda:graph("POST",page+"/feed",data={"message":title+"\n\n"+body+"\n#කේන්දරය #ග්‍රහගෝචර"}))
+        if blog_ready:
+            once("world-transit-blog-v1",lambda:blogger("education",title,body))
 except Exception as e:
     print("World transit:",type(e).__name__,str(e))
     errors.append("world-transit")
