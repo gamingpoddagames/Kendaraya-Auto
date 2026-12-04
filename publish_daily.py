@@ -55,19 +55,39 @@ base="https://graph.facebook.com/v25.0/"
 def graph(method,edge,**kw): return request(fb,method,base+edge,**kw)
 if graph("GET","me",params={"fields":"id"}).get("id")!=page: raise RuntimeError("Wrong Facebook page")
 blog_ready=False
+blog_api=None
+blog_base=""
+try:
+    oauth_names=("BLOGGER_BLOG_ID","BLOGGER_CLIENT_ID","BLOGGER_CLIENT_SECRET","BLOGGER_REFRESH_TOKEN")
+    if all(os.getenv(n,"").strip() for n in oauth_names):
+        auth=requests.post("https://oauth2.googleapis.com/token",data={"client_id":required(oauth_names[1]),"client_secret":required(oauth_names[2]),"refresh_token":required(oauth_names[3]),"grant_type":"refresh_token"},timeout=30)
+        if not auth.ok: raise RuntimeError("Blogger OAuth HTTP "+str(auth.status_code))
+        candidate=requests.Session()
+        candidate.headers["Authorization"]="Bearer "+auth.json()["access_token"]
+        blog_base="https://www.googleapis.com/blogger/v3/blogs/"+required(oauth_names[0])
+        check=candidate.get(blog_base,timeout=30)
+        if not check.ok: raise RuntimeError("Blogger access HTTP "+str(check.status_code))
+        if check.json().get("url","").rstrip("/") not in ("https://kendarayasl.blogspot.com","http://kendarayasl.blogspot.com"):
+            raise RuntimeError("Unexpected Blogger destination")
+        blog_api=candidate
+        blog_ready=True
+        print("Blogger OAuth transport authenticated")
+except Exception as e:
+    print("::warning::Blogger OAuth unavailable ("+type(e).__name__+"); checking email transport")
 mail_sender=mail_target=mail_password=""
 try:
-    mail_sender=required("GMAIL_ADDRESS")
-    mail_target=required("BLOGGER_POST_EMAIL")
-    mail_password=required("GMAIL_APP_PASSWORD").replace(" ","")
-    if not re.fullmatch(r"[^@\s]+@blogger\.com",mail_target,re.I):
-        raise RuntimeError("Invalid Blogger posting address")
-    if not re.fullmatch(r"[^@\s]+@gmail\.com",mail_sender,re.I):
-        raise RuntimeError("Invalid Gmail sender address")
-    with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=30) as smtp:
-        smtp.login(mail_sender,mail_password)
-    blog_ready=True
-    print("Blogger mail transport authenticated")
+    if blog_api is None:
+        mail_sender=required("GMAIL_ADDRESS")
+        mail_target=required("BLOGGER_POST_EMAIL")
+        mail_password=required("GMAIL_APP_PASSWORD").replace(" ","")
+        if not re.fullmatch(r"[^@\s]+@blogger\.com",mail_target,re.I):
+            raise RuntimeError("Invalid Blogger posting address")
+        if not re.fullmatch(r"[^@\s]+@gmail\.com",mail_sender,re.I):
+            raise RuntimeError("Invalid Gmail sender address")
+        with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=30) as smtp:
+            smtp.login(mail_sender,mail_password)
+        blog_ready=True
+        print("Blogger mail transport authenticated")
 except Exception as e:
     print("::warning::Blogger email authentication unavailable ("+type(e).__name__+"); Facebook continues")
 def once(key,fn):
@@ -94,6 +114,19 @@ def reel(path,caption):
 def blogger(slug,sign,full,existing_id=None):
     if existing_id: raise RuntimeError("Mail posting cannot edit existing Blogger articles")
     title=sign+" ලග්නය | අද දවස | "+DAY if slug!="education" else sign+" | "+DAY
+    if blog_api is not None:
+        # An API publication is never retried via email after an ambiguous write.
+        marker="kendaraya-"+DAY+"-"+slug
+        if slug=="education":
+            import hashlib
+            marker+="-"+hashlib.sha256(sign.encode("utf-8")).hexdigest()[:12]
+        check=blog_api.get(blog_base+"/posts",params={"labels":marker,"fetchBodies":"false","maxResults":10},timeout=30)
+        if not check.ok: raise RuntimeError("Blogger duplicate check HTTP "+str(check.status_code))
+        existing=check.json().get("items",[])
+        if existing: return {"transport":"api","id":existing[0]["id"],"url":existing[0].get("url","")}
+        body="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
+        result=request(blog_api,"POST",blog_base+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[marker,"කේන්දරය"]})
+        return {"transport":"api","id":result["id"],"url":result.get("url","")}
     msg=EmailMessage()
     msg["From"]=mail_sender
     msg["To"]=mail_target
