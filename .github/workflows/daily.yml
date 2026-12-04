@@ -38,7 +38,9 @@ jobs:
           BLOGGER_POST_EMAIL: ${{ secrets.BLOGGER_POST_EMAIL }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-        run: python publish_daily.py
+        run: |
+          python -m py_compile publish_daily.py render_media.py
+          python publish_daily.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
