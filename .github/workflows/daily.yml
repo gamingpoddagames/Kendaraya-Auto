@@ -5,9 +5,11 @@ on:
     paths:
       - .github/workflows/daily.yml
   schedule:
+    # Sri Lanka time: 06:00, 08:40, 11:15, 14:45, 18:15, 21:15.
     - cron: '30 0 * * *'
-    - cron: '17 5 * * *'
-    - cron: '23 12 * * *'
+    - cron: '10 3 * * *'
+    - cron: '45 5,12,15 * * *'
+    - cron: '15 9 * * *'
 permissions:
   contents: write
 concurrency:
@@ -35,6 +37,10 @@ jobs:
           REFRESH_EXISTING: 'false'
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
           BLOGGER_POST_EMAIL: ${{ secrets.BLOGGER_POST_EMAIL }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
