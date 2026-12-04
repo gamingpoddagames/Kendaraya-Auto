@@ -349,13 +349,84 @@ def official_weather(day):
             continue
     return None
 
+
+def weather_card(day,weather):
+    """Original weather infographic; draw only the verified bulletin facts."""
+    from PIL import Image, ImageDraw
+    from render_media import font,wrap
+    import math
+    width,height=1080,1350
+    image=Image.new("RGB",(width,height))
+    draw=ImageDraw.Draw(image)
+    for y in range(height):
+        t=y/(height-1)
+        draw.line((0,y,width,y),fill=(int(13+12*t),int(39+28*t),int(66+22*t)))
+    draw.rounded_rectangle((30,30,1050,1320),radius=34,outline="#80B5CF",width=3)
+    draw.text((70,62),"කේන්දරය",font=font(41,True),fill="#F9D88D")
+    draw.text((1010,70),day,font=font(34),fill="#DCECF5",anchor="ra")
+    draw.text((70,145),"අද කාලගුණය",font=font(70,True),fill="#FFFFFF")
+    draw.text((72,245),"ශ්‍රී ලංකාව",font=font(38),fill="#DCECF5")
+    facts=[line[2:].strip() for line in weather.splitlines() if line.startswith("• ")]
+    if not facts: raise ValueError("No verified weather facts for image")
+    # Simple illustrative cloud, sun, rain, wind or mist symbols, not photographs.
+    rain=any("වැසි" in line for line in facts)
+    wind=any("සුළං" in line for line in facts)
+    mist=any("මීදුම්" in line for line in facts)
+    draw.rounded_rectangle((70,320,1010,530),radius=28,fill="#1D4B69")
+    if rain or mist:
+        for bounds in [(379,361,530,465),(461,340,613,465),(552,371,692,465)]:
+            draw.ellipse(bounds,fill="#E2F0FA")
+        draw.rounded_rectangle((381,411,692,465),radius=24,fill="#E2F0FA")
+        if rain:
+            for x in range(413,690,49):
+                draw.line((x,480,x-16,512),fill="#77D7F8",width=9)
+        else:
+            for y in (480,494,508): draw.line((405,y,667,y),fill="#B4D8E8",width=5)
+    elif wind:
+        for y,x in [(385,430),(425,380),(465,450)]:
+            draw.line((x,y,675,y),fill="#E2F0FA",width=11)
+            draw.arc((650,y-40,710,y+2),180,360,fill="#E2F0FA",width=9)
+    else:
+        draw.ellipse((480,365,600,485),fill="#F9D88D")
+        for i in range(12):
+            a=i*math.pi/6
+            draw.line((540+76*math.cos(a),425+76*math.sin(a),540+94*math.cos(a),425+94*math.sin(a)),fill="#F9D88D",width=6)
+    # Choose informative lines; full bulletin always remains in the caption.
+    ranked=sorted(enumerate(facts),key=lambda item:(0 if "මි.මී." in item[1] else 1 if "සුළං" in item[1] else 2,item[0]))
+    chosen=sorted(ranked[:4])
+    for count in range(len(chosen),0,-1):
+        for size in range(39,25,-2):
+            f=font(size)
+            rows=[wrap(draw,line,f,850) for _,line in chosen[:count]]
+            step=int(size*1.55)
+            if sum(len(lines)*step+28 for lines in rows)<=625: break
+        else: continue
+        break
+    else: raise ValueError("Weather facts cannot fit image")
+    y=570
+    for lines in rows:
+        draw.ellipse((75,y+14,88,y+27),fill="#F9D88D")
+        for line in lines:
+            draw.text((108,y),line,font=f,fill="#FFFFFF")
+            y+=step
+        y+=28
+    draw.line((70,1205,1010,1205),fill="#80B5CF",width=2)
+    draw.text((70,1230),"මූලාශ්‍රය: කාලගුණ විද්‍යා දෙපාර්තමේන්තුව",font=font(29),fill="#DCECF5")
+    draw.text((70,1274),"සම්පූර්ණ විස්තර පළකිරීමේ සඳහන් වේ.",font=font(25),fill="#DCECF5")
+    output=Path("output")/day/"weather"/"post.jpg"
+    output.parent.mkdir(parents=True,exist_ok=True)
+    image.save(output,quality=94,optimize=True)
+    return output
+
 try:
     if "daily-weather-post-v1" not in state or (blog_ready and "daily-weather-blog-v1" not in state):
         weather=official_weather(DAY)
         if weather:
             weather_title="අද කාලගුණය | ශ්‍රී ලංකාව"
             weather_body=DAY+"\n\n"+weather
-            once("daily-weather-post-v1",lambda:graph("POST",page+"/feed",data={"message":weather_title+"\n\n"+weather_body+"\n#කේන්දරය #කාලගුණය"}))
+            if "daily-weather-post-v1" not in state:
+                weather_image=weather_card(DAY,weather)
+                once("daily-weather-post-v1",lambda:photo(weather_image,weather_title+"\n\n"+weather_body+"\n#කේන්දරය #කාලගුණය",True))
             if blog_ready:
                 once("daily-weather-blog-v1",lambda:blogger("education",weather_title,weather_body))
         else:
