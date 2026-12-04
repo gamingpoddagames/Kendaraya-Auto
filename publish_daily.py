@@ -9,6 +9,7 @@ import requests
 from daily_reflections import items
 from render_media import render, render_all_signs
 from astrology_education import lesson
+from sponsored_link import with_ad, direct_link, LABEL
 
 DAY=datetime.now(ZoneInfo("Asia/Colombo")).date().isoformat()
 ROOT=Path("published")
@@ -99,18 +100,22 @@ def once(key,fn):
     result=fn()
     checkpoint(key,{"status":"submitted","result":result})
 def photo(path,caption,published):
+    if published: caption=with_ad(caption)
     with path.open("rb") as f:
         return graph("POST",page+"/photos",data={"caption":caption,"published":str(published).lower()},files={"source":f})
 def story(path):
     obj=photo(path,"",False)
     return graph("POST",page+"/photo_stories",data={"photo_id":obj["id"]})
 def reel(path,caption):
+    caption=with_ad(caption)
     obj=graph("POST",page+"/video_reels",data={"upload_phase":"start"})
     url=obj["upload_url"]
     if urlparse(url).hostname!="rupload.facebook.com": raise RuntimeError("Unexpected upload host")
     with path.open("rb") as f:
         request(requests.Session(),"POST",url,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(path.stat().st_size),"Content-Type":"application/octet-stream"},data=f)
     return graph("POST",page+"/video_reels",data={"upload_phase":"finish","video_id":obj["video_id"],"video_state":"PUBLISHED","description":caption})
+def sponsored_html():
+    return '<p>'+html.escape(LABEL)+' <a href="'+html.escape(direct_link(),quote=True)+'" rel="sponsored nofollow noopener">Adsterra</a></p>'
 def blogger(slug,sign,full,existing_id=None):
     if existing_id: raise RuntimeError("Mail posting cannot edit existing Blogger articles")
     title=sign+" ලග්නය | අද දවස | "+DAY if slug!="education" else sign+" | "+DAY
@@ -125,6 +130,7 @@ def blogger(slug,sign,full,existing_id=None):
         existing=check.json().get("items",[])
         if existing: return {"transport":"api","id":existing[0]["id"],"url":existing[0].get("url","")}
         body="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
+        body+=sponsored_html()
         result=request(blog_api,"POST",blog_base+"/posts",params={"isDraft":"false"},json={"title":title,"content":body,"labels":[marker,"කේන්දරය"]})
         return {"transport":"api","id":result["id"],"url":result.get("url","")}
     msg=EmailMessage()
@@ -132,11 +138,11 @@ def blogger(slug,sign,full,existing_id=None):
     msg["To"]=mail_target
     msg["Subject"]=title
     msg["Message-ID"]=make_msgid(domain="gmail.com")
-    msg.set_content(full)
+    msg.set_content(with_ad(full))
     art="https://raw.githubusercontent.com/gamingpoddagames/Kendaraya-Auto/main/assets/zodiac-atlas.png"
     body='<p><img src="'+art+'" alt="කේන්දරය" style="max-width:100%;height:auto"></p>'
     body+="".join("<p>"+html.escape(line)+"</p>" for line in full.splitlines())
-    msg.add_alternative(body,subtype="html")
+    msg.add_alternative(body+sponsored_html(),subtype="html")
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com",465,context=ssl.create_default_context(),timeout=45) as smtp:
             smtp.login(mail_sender,mail_password)
@@ -179,7 +185,7 @@ for i,slug,sign,short,full in daily:
                     if kind=="blog" and result.get("id"):
                         once(key,lambda:blogger(slug,sign,full,result["id"]))
                     elif kind=="post" and result.get("post_id"):
-                        once(key,lambda:graph("POST",result["post_id"],data={"message":caption}))
+                        once(key,lambda:graph("POST",result["post_id"],data={"message":with_ad(caption)}))
                     elif kind=="reel":
                         # Existing reel media and descriptions cannot reliably be edited through this API.
                         print("Existing reel retained:",slug)
@@ -225,7 +231,7 @@ try:
         except (APIError,RuntimeError) as e:
             print("Education Blogger failed:",str(e))
             errors.append("education-blog")
-    once("education-post",lambda:graph("POST",page+"/feed",data={"message":caption}))
+    once("education-post",lambda:graph("POST",page+"/feed",data={"message":with_ad(caption)}))
 except Exception as e:
     print("Education publication:",type(e).__name__,str(e))
     errors.append("education")
@@ -295,7 +301,7 @@ try:
         body+="\n\n".join(sections)+"\n\nඅනාවැකි කාලසීමාව: "+DAY+" සිට "+deadline+" දක්වා.\nපරීක්ෂාව: මෙම කාලය තුළ අදාළ නිල නිවේදනයක් පළවී තිබේද යන්න සසඳන්න."
 
     if sections:
-        once("world-transit-post-v1",lambda:graph("POST",page+"/feed",data={"message":title+"\n\n"+body+"\n#කේන්දරය #ග්‍රහගෝචර"}))
+        once("world-transit-post-v1",lambda:graph("POST",page+"/feed",data={"message":with_ad(title+"\n\n"+body+"\n#කේන්දරය #ග්‍රහගෝචර")}))
         if blog_ready:
             once("world-transit-blog-v1",lambda:blogger("education",title,body))
 except Exception as e:
