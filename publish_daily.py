@@ -419,14 +419,14 @@ def weather_card(day,weather):
     return output
 
 try:
-    if "daily-weather-post-v1" not in state or (blog_ready and "daily-weather-blog-v1" not in state):
+    if "daily-weather-photo-v2" not in state or (blog_ready and "daily-weather-blog-v1" not in state):
         weather=official_weather(DAY)
         if weather:
             weather_title="අද කාලගුණය | ශ්‍රී ලංකාව"
             weather_body=DAY+"\n\n"+weather
-            if "daily-weather-post-v1" not in state:
+            if "daily-weather-photo-v2" not in state:
                 weather_image=weather_card(DAY,weather)
-                once("daily-weather-post-v1",lambda:photo(weather_image,weather_title+"\n\n"+weather_body+"\n#කේන්දරය #කාලගුණය",True))
+                once("daily-weather-photo-v2",lambda:photo(weather_image,weather_title+"\n\n"+weather_body+"\n#කේන්දරය #කාලගුණය",True))
             if blog_ready:
                 once("daily-weather-blog-v1",lambda:blogger("education",weather_title,weather_body))
         else:
