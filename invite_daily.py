@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import requests
+from sponsored_link import with_ad
 
 COPY=[
 ("ඔබේ ලග්නය ගැන දිනපතා දැනගන්න","ලග්න දොළහේ දෛනික ගෝචර විස්තර, ආදරය, රැකියාව, මුදල් හා පවුල් ජීවිතය ගැන ලග්න විස්තර සඳහා කේන්දරය සමඟ එක්වන්න. ඔබේ ලග්නය කුමක්ද?"),
@@ -29,6 +30,8 @@ def main():
     if call("GET","me",params={"fields":"id"}).get("id")!=page: raise SystemExit("Wrong page")
     title,body=COPY[slot]
     message=f"{title}\n\n{body}\n\nකේන්දරය පිටුව Follow කරන්න.\n{now.date().isoformat()}\n\n{TAGS}"
+    base_message=message
+    message=with_ad(message)
     if slot==1:
         from render_media import card,encode_silent
         folder=Path("output/personal-invitation")
@@ -84,7 +87,7 @@ def main():
         params={"fields":"id,message","limit":100,"since":int(midnight.timestamp())}
         if after: params["after"]=after
         data=call("GET",page+"/posts",params=params)
-        if any(x.get("message")==message for x in data.get("data",[])):
+        if any(x.get("message","") in (base_message,message) or x.get("message","").startswith(base_message+"\n\n") for x in data.get("data",[])):
             print("Invitation already published");return
         paging=data.get("paging",{})
         if not paging.get("next"):break
