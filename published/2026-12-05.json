@@ -49,6 +49,10 @@
     }
   },
   "cancer-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "1393093730565254"
+    }
   }
 }
