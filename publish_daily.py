@@ -269,4 +269,99 @@ except Exception as e:
     print("World transit:",type(e).__name__,str(e))
     errors.append("world-transit")
 
+
+# Daily meteorological bulletin: independent of astrological predictions.
+def official_weather(day):
+    from datetime import timedelta
+    from urllib.parse import urljoin
+    import shutil
+    import tempfile
+    listing="https://www.dmc.gov.lk/index.php?Itemid=274&lang=en&limit=25&option=com_dmcreports&report_type_id=2&view=reports"
+    if not shutil.which("pdftotext"):
+        raise RuntimeError("pdftotext not installed")
+    session=requests.Session()
+    response=session.get(listing,timeout=20)
+    response.raise_for_status()
+    expected=datetime.fromisoformat(day)
+    dates={day,(expected-timedelta(days=1)).date().isoformat()}
+    candidates=[]
+    for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>",response.text,re.I|re.S):
+        cells=[html.unescape(re.sub(r"<[^>]+>"," ",x)).strip() for x in re.findall(r"<td\b[^>]*>(.*?)</td>",row,re.I|re.S)]
+        if len(cells)<3 or cells[1] not in dates: continue
+        name=cells[0].lower()
+        if not re.search(r"weather (forecast|report)",name) or any(x in name for x in ("tamil","boat","sea","marine")): continue
+        for href in re.findall(r"""href\s*=\s*["']([^"']+)["']""",row,re.I):
+            url=urljoin(listing,html.unescape(href))
+            parsed=urlparse(url)
+            if parsed.scheme=="https" and parsed.hostname in ("www.dmc.gov.lk","dmc.gov.lk","www.drrweb.dmc.gov.lk") and parsed.path.lower().endswith(".pdf"):
+                candidates.append((cells[1],cells[2],url))
+    months="January February March April May June July August September October November December".split()
+    date_pattern=r"WEATHER FORECAST FOR\s+0?"+str(expected.day)+r"\s+"+months[expected.month-1]+r"\s+"+str(expected.year)+r"\b"
+    places={"North-central":"උතුරු මැද","North-western":"වයඹ","Northern":"උතුරු","Eastern":"නැගෙනහිර","Western":"බස්නාහිර","Southern":"දකුණු","Central":"මධ්‍යම","Uva":"ඌව","Sabaragamuwa":"සබරගමුව","Polonnaruwa":"පොළොන්නරුව","Hambantota":"හම්බන්තොට","Matale":"මාතලේ","Nuwara-Eliya":"නුවරඑළිය","Nuwara Eliya":"නුවරඑළිය","Kandy":"මහනුවර","Galle":"ගාල්ල","Matara":"මාතර","Ratnapura":"රත්නපුර","Kegalle":"කෑගල්ල","Ampara":"අම්පාර","Batticaloa":"මඩකලපුව","Trincomalee":"ත්‍රිකුණාමලය","Badulla":"බදුල්ල","Monaragala":"මොනරාගල","Anuradhapura":"අනුරාධපුර","Colombo":"කොළඹ","Gampaha":"ගම්පහ","Kalutara":"කළුතර","Jaffna":"යාපනය","Mannar":"මන්නාරම","Puttalam":"පුත්තලම","Kurunegala":"කුරුණෑගල","Vavuniya":"වවුනියාව","Kilinochchi":"කිලිනොච්චිය","Mullaitivu":"මුලතිව්"}
+    place_pattern=re.compile(r"(?<![\w-])(?:"+ "|".join(re.escape(k) for k in sorted(places,key=len,reverse=True))+r")(?![\w-])",re.I)
+    names={k.lower():v for k,v in places.items()}
+    def area(s):
+        found=list(dict.fromkeys(names[m.group().lower()] for m in place_pattern.finditer(s)))
+        if found: return ", ".join(found)+" ප්‍රදේශවල"
+        if re.search(r"elsewhere|other parts|rest of the island",s,re.I): return "දිවයිනේ සෙසු ප්‍රදේශවල"
+        if re.search(r"most parts|most areas",s,re.I): return "දිවයිනේ බොහෝ ප්‍රදේශවල"
+        if re.search(r"over the island|across the island|throughout the island",s,re.I): return "දිවයින පුරා"
+        return ""
+    for issued,clock,url in sorted(set(candidates),reverse=True)[:5]:
+        try:
+            pdf=session.get(url,timeout=25)
+            pdf.raise_for_status()
+            if urlparse(pdf.url).hostname not in ("www.dmc.gov.lk","dmc.gov.lk","www.drrweb.dmc.gov.lk") or not pdf.content.startswith(b"%PDF") or len(pdf.content)>10000000: continue
+            with tempfile.TemporaryDirectory() as temp:
+                path=Path(temp)/"report.pdf"
+                path.write_bytes(pdf.content)
+                raw=subprocess.run(["pdftotext","-f","1","-l","1","-enc","UTF-8",str(path),"-"],check=True,capture_output=True,text=True,timeout=20).stdout
+            raw=" ".join(raw.split())
+            match=re.search(date_pattern,raw,re.I)
+            if not match: continue
+            forecast=raw[match.end():]
+            forecast=re.split(r"Rainfall amount\s*\(",forecast,maxsplit=1,flags=re.I)[0]
+            # Read only English forecast statements, and preserve their conditional wording.
+            sentences=re.split(r"(?<=\.)\s+(?=[A-Z])",forecast)
+            lines=[]
+            for sentence in sentences:
+                s=sentence.strip()
+                a=area(s)
+                low=s.lower()
+                amount=re.search(r"(above|exceeding|more than|about|around)\s+(\d{1,3})\s*mm\b",s,re.I)
+                if amount and a and ("rain" in low or "falls" in low):
+                    limit="ඉක්මවන" if amount[1].lower() in ("above","exceeding","more than") else "පමණ"
+                    lines.append(a+" ඇතැම් ස්ථානවලට මි.මී. "+amount[2]+" "+limit+" වැසි ඇති විය හැක.")
+                elif re.search(r"showers|thundershowers",s,re.I) and a and re.search(r"will occur|may occur|expected to occur|likely",s,re.I) and "precautions" not in low:
+                    when=" දහවල් 12 පසු" if re.search(r"after\s+12",s,re.I) else " සවස් කාලයේ" if "evening" in low else ""
+                    lines.append(a+when+(" වැසි හෝ ගිගුරුම් සහිත වැසි" if "thundershowers" in low else " වැසි")+" ඇති විය හැක.")
+                wind=re.search(r"(\d{1,3})\s*[-–]\s*(\d{1,3})\)?\s*kmph",s,re.I)
+                if wind and a and "wind" in low:
+                    lines.append(a+" පැ.කි.මී. "+wind[1]+"–"+wind[2]+" පමණ සුළං ඇති විය හැක.")
+                if "misty conditions" in low and a:
+                    lines.append(a+" අලුයම මීදුම් තත්ත්වයක් ඇති විය හැක." if "morning" in low else a+" මීදුම් තත්ත්වයක් ඇති විය හැක.")
+                if re.search(r"mainly fair weather",s,re.I) and not re.search(r"not|except|however|but",s,re.I):
+                    lines.append((a or "දිවයිනේ")+" ප්‍රධාන වශයෙන් යහපත් කාලගුණයක් පැවතිය හැක.")
+            lines=list(dict.fromkeys(lines))
+            if not lines: continue
+            return "\n".join("• "+line for line in lines[:8])+"\n\nමූලාශ්‍රය: ශ්‍රී ලංකා කාලගුණ විද්‍යා දෙපාර්තමේන්තුව | "+issued+" "+clock+" නිවේදනය.\nනවතම අනතුරු ඇඟවීම් සඳහා නිල කාලගුණ නිවේදන අනුගමනය කරන්න."
+        except (requests.RequestException,subprocess.SubprocessError,OSError,ValueError):
+            continue
+    return None
+
+try:
+    if "daily-weather-post-v1" not in state or (blog_ready and "daily-weather-blog-v1" not in state):
+        weather=official_weather(DAY)
+        if weather:
+            weather_title="අද කාලගුණය | ශ්‍රී ලංකාව"
+            weather_body=DAY+"\n\n"+weather
+            once("daily-weather-post-v1",lambda:graph("POST",page+"/feed",data={"message":weather_title+"\n\n"+weather_body+"\n#කේන්දරය #කාලගුණය"}))
+            if blog_ready:
+                once("daily-weather-blog-v1",lambda:blogger("education",weather_title,weather_body))
+        else:
+            print("No current-date official weather facts parsed; skipped, retry next scheduled run.")
+except Exception as e:
+    print("Weather bulletin:",type(e).__name__,str(e))
+    errors.append("weather")
+
 if errors: sys.exit(1)
