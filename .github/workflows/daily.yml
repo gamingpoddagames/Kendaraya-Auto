@@ -25,7 +25,7 @@ jobs:
       - name: Install media tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0
+          sudo apt-get install -y ffmpeg fonts-noto-core libraqm0 poppler-utils
           python -m pip install 'Pillow>=10,<13' 'numpy>=1.26,<3' requests pyswisseph==2.10.3.2
           git config user.name "Kendaraya automation"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
