@@ -35,6 +35,7 @@ jobs:
         env:
           PUBLISH_NEW_METHOD_SAMPLE: 'false'
           REFRESH_EXISTING: 'false'
+          ADSTERRA_DIRECT_LINK: ${{ secrets.ADSTERRA_DIRECT_LINK || vars.ADSTERRA_DIRECT_LINK }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
@@ -45,7 +46,7 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
-          python -m py_compile publish_daily.py render_media.py
+          python -m py_compile publish_daily.py render_media.py sponsored_link.py
           python publish_daily.py
       - uses: actions/upload-artifact@v4
         if: always()
