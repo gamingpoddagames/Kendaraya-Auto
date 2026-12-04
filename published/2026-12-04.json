@@ -119,6 +119,10 @@
     }
   },
   "sagittarius-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "4677461735832223"
+    }
   }
 }
