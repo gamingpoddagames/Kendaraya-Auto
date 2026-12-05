@@ -35,6 +35,10 @@
     }
   },
   "gemini-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "3555356567999435"
+    }
   }
 }
