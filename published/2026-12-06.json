@@ -40,5 +40,8 @@
       "success": true,
       "post_id": "3555356567999435"
     }
+  },
+  "cancer-post": {
+    "status": "pending"
   }
 }
