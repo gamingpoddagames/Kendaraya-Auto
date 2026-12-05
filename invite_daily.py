@@ -37,9 +37,9 @@ def main():
         folder=Path("output/personal-invitation")
         folder.mkdir(parents=True,exist_ok=True)
         day=now.date().isoformat()
-        card(4,"ඔබේම කේන්දරය ගැන දැනගන්න කැමතිද?\nමගේ කේන්දරය කියලා Comment කරන්න.\nඋපන් තොරතුරු Messenger හරහා පමණක් එවන්න.",day,1350,folder/"post.jpg",True)
+        card(4,"ඔබේම කේන්දරය ගැන දැනගන්න කැමතිද?\nමගේ කේන්දරය කියලා අදහසක් දක්වන්න.\nඋපන් තොරතුරු පෞද්ගලික පණිවිඩයකින් පමණක් එවන්න.",day,1350,folder/"post.jpg",True)
         frames=[]
-        for j,(i,words) in enumerate([(0,"ඔබේම කේන්දරය ගැන දැනගන්න කැමතිද?"),(6,"ආදරය • විවාහය • රැකියාව\nකේන්දර විස්තරයක් ඉල්ලන්න."),(11,"මගේ කේන්දරය කියලා Comment කරන්න.\nඋපන් දිනය, වේලාව සහ නගරය Messenger හරහා පමණක් එවන්න."),(4,"කේන්දරය පිටුව Follow කරන්න.")]):
+        for j,(i,words) in enumerate([(0,"ඔබේම කේන්දරය ගැන දැනගන්න කැමතිද?"),(6,"ආදරය, විවාහය සහ රැකියාව\nකේන්දර විස්තරයක් ඉල්ලන්න."),(11,"මගේ කේන්දරය කියලා අදහසක් දක්වන්න.\nඋපන් දිනය, වේලාව සහ නගරය පෞද්ගලික පණිවිඩයකින් පමණක් එවන්න."),(4,"දිනපතා කේන්දරය සමඟ එක්වන්න.")]):
             frame=folder/f"scene-{j}.jpg"
             card(i,words,day,1920,frame,True)
             frames.append((frame,6))
@@ -47,14 +47,14 @@ def main():
         # Check each format separately so a text invitation does not suppress the image/reel.
         for kind in ("image","reel"):
             marker="කේන්දරය | "+("ආරාධනා ඡායාරූපය" if kind=="image" else "ආරාධනා වීඩියෝව")+" | "+day
-            caption=marker+"\n\n"+message
+            # Keep legacy marker for duplicate detection only; never publish it.\n            headline = title if kind == "image" else "ඔබේ ජන්ම කේන්දරය ගැන තව දැනගනිමු"\n            caption = message if kind == "image" else message.replace(title, headline, 1)\n            caption_prefix = caption.split("\n\n", 1)[0] + "\n\n"
             cursor=None
             found=False
             while True:
                 params={"fields":"id,message","limit":100,"since":int(now.replace(hour=0,minute=0,second=0,microsecond=0).timestamp())}
                 if cursor:params["after"]=cursor
                 data=call("GET",page+"/posts",params=params)
-                if any(marker in x.get("message","") for x in data.get("data",[])):
+                if any(marker in (x.get("message") or "") or (x.get("message") or "").startswith(caption_prefix) for x in data.get("data",[])):
                     found=True
                     break
                 paging=data.get("paging",{})
