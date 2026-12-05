@@ -1,5 +1,5 @@
 """Render original reusable AI artwork; never generate forecast text."""
-import argparse, json, subprocess
+import argparse, json, subprocess, unicodedata
 from datetime import date
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter, features
@@ -49,6 +49,11 @@ def wrap(draw,text,f,width):
     return lines
 
 def card(i,text,day,height,output,invite=False):
+    if invite:
+        text=unicodedata.normalize("NFC",text)
+        # Sinhala font is not a general-purpose emoji/Latin fallback.
+        if any(not (0x0D80 <= ord(ch) <= 0x0DFF or ch in " \n\r\t.,?!:;0123456789-\u200d\u200c") for ch in text):
+            raise ValueError("Invitation artwork contains unsupported characters; refusing to publish broken glyphs")
     w=1080
     art=artwork(i)
     bg=ImageOps.fit(art,(w,height)).filter(ImageFilter.GaussianBlur(55)).convert("RGBA")
