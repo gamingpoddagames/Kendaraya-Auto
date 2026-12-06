@@ -176,6 +176,9 @@
     }
   },
   "education-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "1483976658129355_122106946869565095"
+    }
   }
 }
