@@ -70,6 +70,10 @@
     }
   },
   "virgo-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122106943929565095",
+      "post_id": "1483976658129355_122106943977565095"
+    }
   }
 }
