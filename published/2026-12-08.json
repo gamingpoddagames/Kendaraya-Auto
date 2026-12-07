@@ -188,6 +188,10 @@
     }
   },
   "daily-weather-photo-v2": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122108020323565095",
+      "post_id": "1483976658129355_122108020347565095"
+    }
   }
 }
