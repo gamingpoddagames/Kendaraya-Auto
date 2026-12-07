@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - .github/workflows/invitations.yml
+      - invite_daily.py
 permissions:
   contents: read
 concurrency:
@@ -33,6 +34,12 @@ jobs:
           INVITE_SLOT: ${{ github.event_name == 'push' && '1' || '' }}
         run: |
           python -m py_compile invite_daily.py sponsored_link.py render_media.py
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          names = {n.id for n in ast.walk(ast.parse(Path('invite_daily.py').read_text())) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+          assert {'caption_prefix', 'caption', 'headline'} <= names
+          PY
           python render_media.py --date "$(TZ=Asia/Colombo date +%F)" --invite
           python invite_daily.py
       - uses: actions/upload-artifact@v4
