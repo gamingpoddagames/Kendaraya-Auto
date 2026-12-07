@@ -82,5 +82,8 @@
       "success": true,
       "post_id": "2423833921694247"
     }
+  },
+  "libra-post": {
+    "status": "pending"
   }
 }
