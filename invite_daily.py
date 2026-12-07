@@ -47,7 +47,10 @@ def main():
         # Check each format separately so a text invitation does not suppress the image/reel.
         for kind in ("image","reel"):
             marker="කේන්දරය | "+("ආරාධනා ඡායාරූපය" if kind=="image" else "ආරාධනා වීඩියෝව")+" | "+day
-            # Keep legacy marker for duplicate detection only; never publish it.\n            headline = title if kind == "image" else "ඔබේ ජන්ම කේන්දරය ගැන තව දැනගනිමු"\n            caption = message if kind == "image" else message.replace(title, headline, 1)\n            caption_prefix = caption.split("\n\n", 1)[0] + "\n\n"
+            # Legacy marker is for duplicate detection only, never published.
+            headline = title if kind == "image" else "ඔබේ ජන්ම කේන්දරය ගැන තව දැනගනිමු"
+            caption = message if kind == "image" else message.replace(title, headline, 1)
+            caption_prefix = caption.split("\n\n", 1)[0] + "\n\n"
             cursor=None
             found=False
             while True:
