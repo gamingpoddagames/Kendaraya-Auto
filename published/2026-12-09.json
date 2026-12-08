@@ -68,5 +68,8 @@
       "success": true,
       "post_id": "1101210722946811"
     }
+  },
+  "virgo-post": {
+    "status": "pending"
   }
 }
