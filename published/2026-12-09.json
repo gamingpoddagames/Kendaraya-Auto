@@ -56,6 +56,10 @@
     }
   },
   "leo-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122109035007565095",
+      "post_id": "1483976658129355_122109035031565095"
+    }
   }
 }
