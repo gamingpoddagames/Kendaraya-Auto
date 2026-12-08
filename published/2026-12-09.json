@@ -105,6 +105,10 @@
     }
   },
   "scorpio-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "2427890784615756"
+    }
   }
 }
