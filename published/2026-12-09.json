@@ -26,5 +26,8 @@
       "success": true,
       "post_id": "1809714453617428"
     }
+  },
+  "gemini-post": {
+    "status": "pending"
   }
 }
