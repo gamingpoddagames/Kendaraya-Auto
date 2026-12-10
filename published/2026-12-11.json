@@ -59,6 +59,10 @@
     }
   },
   "leo-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "1692721705920235"
+    }
   }
 }
