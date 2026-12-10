@@ -129,6 +129,10 @@
     }
   },
   "capricorn-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "3729077093909005"
+    }
   }
 }
