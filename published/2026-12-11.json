@@ -87,6 +87,10 @@
     }
   },
   "libra-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "1448829443906529"
+    }
   }
 }
