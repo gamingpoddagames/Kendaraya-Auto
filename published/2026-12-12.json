@@ -161,6 +161,10 @@
     }
   },
   "pisces-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "1702050387986108"
+    }
   }
 }
