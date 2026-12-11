@@ -21,6 +21,10 @@
     }
   },
   "taurus-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "2550369945448514"
+    }
   }
 }
