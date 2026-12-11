@@ -42,6 +42,10 @@
     }
   },
   "cancer-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122110633629565095",
+      "post_id": "1483976658129355_122110633683565095"
+    }
   }
 }
