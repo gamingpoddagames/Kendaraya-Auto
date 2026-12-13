@@ -140,6 +140,10 @@
     }
   },
   "aquarius-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122111622273565095",
+      "post_id": "1483976658129355_122111622303565095"
+    }
   }
 }
