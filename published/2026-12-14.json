@@ -154,6 +154,10 @@
     }
   },
   "pisces-post": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "id": "122111622531565095",
+      "post_id": "1483976658129355_122111622555565095"
+    }
   }
 }
