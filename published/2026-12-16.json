@@ -147,6 +147,10 @@
     }
   },
   "aquarius-story": {
-    "status": "pending"
+    "status": "submitted",
+    "result": {
+      "success": true,
+      "post_id": "968637862850785"
+    }
   }
 }
